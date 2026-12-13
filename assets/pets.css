@@ -37,6 +37,13 @@
 .pet-scene { position: fixed; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; }
 #page-pets .pet-runner { top: 0; left: 0; width: var(--pet); height: calc(var(--pet) * 1.28); will-change: transform; }
 #page-pets .slowpoke { width: calc(var(--pet) * 1.1); height: var(--pet); }
+#page-pets .pet-runner:enabled { cursor: grab; touch-action: none; -webkit-touch-callout: none; }
+#page-pets .pet-runner[data-state="carry"] { z-index: 2; }
+#page-pets .pet-runner[data-state="placed"] { z-index: 1; }
+#page-pets [data-state="carry"] .pet-shadow { opacity: 0; }
+#pet-homes .pet-bed.ready svg { transform: translateY(-3px) scale(1.08); filter: drop-shadow(0 0 5px #75ac8b99); }
+/* Use the pointer held between the paws only while pointer capture is active. */
+html.pet-in-hand, html.pet-in-hand * { cursor: none !important; user-select: none !important; -webkit-user-select: none !important; }
 .pet-runner > span { pointer-events: none; }
 @media (max-width: 850px) {
   #page-pets { margin-top: -28px; }

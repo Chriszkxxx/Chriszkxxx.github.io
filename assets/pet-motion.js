@@ -306,6 +306,165 @@ function fish(c, image, pose) {
   c.restore();
 }
 
+// The cursor is painted between the chest and the front paws. Its point
+// stays in pointer coordinates as the body swings around the grip.
+const pointer = new Path2D('M0 0L79 53L48 57L68 99L48 109L27 66L3 89Z');
+function cursor(c, x, y, squeeze) {
+  c.save();
+  c.translate(x,y);
+  const scale = .87 + .13 * squeeze;
+  c.scale(scale,scale);
+  stroke(c,pointer,'#ffffffab',10);
+  c.fillStyle=gradient(c,12,20,62,106,'#fffef5','#f9fff9','#cbe5da');
+  c.fill(pointer);
+  stroke(c,pointer,'#29493e',5.7);
+  c.restore();
+}
+
+// Front view of the mail carrier. Wing roots, face and curled paws are
+// separate pieces of the sitting cel; the satchel stays on the torso.
+const hugNearWing = joint(548,810,138,150,
+  'M552 817H681V942L659 942L643 931L591 932L576 913L548 879Z');
+const hugFarWing = joint(407,832,88,133,
+  'M411 841H484L494 880L490 891L454 943L450 963H409Z');
+const hugTail = joint(592,937,87,106,
+  'M602 984L626 940H676V1038L598 1036Z');
+const hugBody = joint(397,831,229,234,
+  'M496 836H541L558 878Q579 896 587 920L600 939L619 939L614 967L622 984L619 1058H397V964H459Q454 929 486 894L495 879Z');
+const hugHead = joint(459,722,139,154,
+  'M461 723H597V820L546 813L543 838L510 861L469 855Z');
+const leftClaws = joint(457,920,53,63,
+  'M466 923L488 927Q504 948 503 971L494 971L496 979L488 978L488 981Q468 981 461 956Z');
+const rightClaws = joint(521,910,62,77,
+  'M552 915L577 916Q584 962 543 980L531 980L535 968L524 973Q526 952 551 931Z');
+
+function happyEyes(c, amount) {
+  if (!amount) return;
+  c.save();
+  c.globalAlpha *= amount;
+  c.fillStyle=gradient(c,477,802,486,802,'#ba813a','#e6a748','#eeb053');
+  c.fill(new Path2D('M477 812Q477 789 486 795L486 810Z'));
+  c.fillStyle=gradient(c,509,797,527,814,'#e9a857','#d29344','#ae692c');
+  c.fill(new Path2D('M505 816Q505 790 519 794Q530 795 526 819Q514 815 505 816'));
+  c.fillStyle='#372017';
+  c.fill(new Path2D('M477 808Q480 797 486 807Q481 803 477 808 M507 810Q517 794 526 812Q516 804 507 810'));
+  c.restore();
+}
+
+function hugDragon(c,image,pose) {
+  const { held:t, sway, tug }=pose;
+  const clasp = ease(t/.21);
+  const beat = sin(t*8.4)*(.04+.13*Math.abs(sway)+.13*(1-clasp));
+  const tilt = sway+.035*sin(t*2.6);
+  c.save();
+  c.translate(-518,-1086);
+  turn(c,514,958,tilt);
+  c.save();
+  turn(c,596,1000,.1*sin(t*3.4)+sway*.78);
+  hugTail(c,image);
+  c.restore();
+  c.save();
+  turn(c,489,884,beat+.043+.20*tug);
+  hugFarWing(c,image);
+  c.restore();
+  c.save();
+  turn(c,559,883,-beat-.043-.20*tug);
+  hugNearWing(c,image);
+  c.restore();
+  hugBody(c,image);
+  c.save();
+  turn(c,516,850,-.13*clasp-.025*sin(t*2)-tilt*.35);
+  hugHead(c,image);
+  happyEyes(c,ease((t-.16)/.16)*(1-ease((Math.abs(sin(t*.9))-.94)/.06)));
+  c.restore();
+  c.save();
+  turn(c,514,958,-tilt);
+  if (!pose.released) cursor(c,484,899,clasp);
+  c.restore();
+  c.save();
+  turn(c,471,941,-.08*clasp);
+  leftClaws(c,image);
+  c.restore();
+  c.save();
+  turn(c,574,929,.08*clasp);
+  rightClaws(c,image);
+  c.restore();
+  c.restore();
+}
+
+const heldTail = joint(585,361,160,282,
+  'M586 363H742V642H650L639 537L647 510L653 449L617 406L586 394Z');
+const heldSlowHead = joint(433,366,226,206,
+  'M435 367H591L617 414L594 480L582 512L558 528L481 542L439 524Z');
+const rearPaw=joint(568,571,108,94,
+  'M649 577Q584 560 580 638L568 660L666 661Q672 608 649 577Z');
+
+function slowBlink(c, amount) {
+  if (!amount) return;
+  c.save();
+  c.globalAlpha *= amount;
+  c.fillStyle=gradient(c,519,426,513,468,'#ffeee1','#f9dfd6','#fff5ec');
+  c.fill(new Path2D('M521 441Q528 416 550 431Q573 450 549 471L539 462Z M470 430Q487 403 492 432Z'));
+  stroke(c,new Path2D('M521 441Q543 437 557 456M471 425Q477 419 489 425'),'#462637',2.8);
+  c.restore();
+}
+
+// Rounded forelegs meet a fraction later than the rest of Slowpoke.
+// Keeping the white nails above the arrow makes the grip legible at 60px.
+function slowHug(c,image,pose) {
+  const { held:t, sway, tug }=pose;
+  const grip = ease((t-.11)/.32);
+  const lag = .10*sin(t*2.3-.7) - sway*.56 + tug*.14;
+  const tilt = sway*.87 + .035*sin(t*2.1);
+  c.save();
+  c.translate(-569,-702);
+  turn(c,526,585,tilt);
+  c.save();
+  turn(c,643,580,lag);
+  heldTail(c,image);
+  c.restore();
+  c.save();
+  c.translate(-93,4+6*sin(t*3));
+  turn(c,618,596,.14+.21*sin(t*3.5)-sway);
+  rearPaw(c,image);
+  c.restore();
+  const belly=new Path2D('M474 513Q449 667 580 663Q683 663 667 580Q658 510 571 477Z');
+  c.fillStyle=gradient(c,532,509,560,665,'#efacba','#f2a6b9','#df8ca3','#a85974');
+  c.fill(belly);
+  stroke(c,belly,'#774552',2.1);
+  c.save();
+  c.translate(0,11+3*sin(t*3+.9));
+  turn(c,631,594,-.05-.09*sin(t*3.5)-.26*sway);
+  rearPaw(c,image);
+  c.restore();
+  c.save();
+  turn(c,537,506,-.09*grip-.04*sin(t*1.65)-tilt*.46);
+  heldSlowHead(c,image);
+  slowBlink(c,ease((sin(t*2.4-2)-.89)/.07));
+  c.restore();
+  c.save();
+  turn(c,526,585,-tilt);
+  if (!pose.released) cursor(c,493,527,grip);
+  c.restore();
+  c.save();
+  turn(c,484,547,.59*(1-grip));
+  const far=new Path2D('M486 528C458 531 445 589 483 604Q497 610 510 602Q513 582 494 575L503 553');
+  c.fillStyle=gradient(c,459,548,497,601,'#ffc3d0','#f1a5b7','#d7829a','#ae617d');
+  c.fill(far);
+  stroke(c,far,'#744456',2.1);
+  oval(c,505,594,9,11,gradient(c,498,587,505,605,'#fff','#b9b0bb'),'#735564');
+  c.restore();
+  c.save();
+  turn(c,592,542,-.69*(1-grip));
+  const near=new Path2D('M581 537Q577 560 547 577C527 588 530 611 550 614C611 619 634 558 607 539');
+  c.fillStyle=gradient(c,569,552,589,610,'#ffc6d0','#f4b0bf','#ea9eb4','#bd6b87');
+  c.fill(near);
+  stroke(c,near,'#7c475a',2.3);
+  oval(c,541,602,10,11,gradient(c,538,595,548,608,'#fff','#d2ccd3'),'#785163');
+  c.restore();
+  c.restore();
+}
+
 // Keep one ground anchor through turns, takeoff, and the descent into a
 // seated pose. An interrupted action starts from the current joint angles.
 export function render(c, art, pose) {
@@ -317,6 +476,9 @@ export function render(c, art, pose) {
   if (pose.mode === 'stride') {
     if (art.courier) dragon(c, bitmap, pose);
     else slowpoke(c, bitmap, pose);
+  } else if (pose.mode === 'carry') {
+    if (art.courier) hugDragon(c,bitmap,pose);
+    else slowHug(c,bitmap,pose);
   } else if (pose.mode === 'fishing') {
     fish(c, bitmap, pose);
   } else {
@@ -368,15 +530,15 @@ export function makePainter(canvas, art) {
     current = pose;
     if (!bitmap.naturalWidth) return false;
     const elapsed = now-changedAt;
-    const span = previous && previous.right !== pose.right ? .11 : .155;
+    const span = pose.mode === 'carry' ? .072 : previous && previous.right !== pose.right ? .11 : .155;
     // A click can interrupt a flight. Retract the wings, settle on both feet,
     // and only then blend into the new ground pose.
-    const descent = previous?.air > .05 && pose.mode !== 'stride' ? .31 : 0;
+    const descent = previous?.air > .05 && pose.mode === 'still' ? .31 : 0;
     const u = previous ? ease((elapsed-descent*.75)/span) : 1;
     c.clearRect(0,0,canvas.width,canvas.height);
     c.save();
     if (u < 1) {
-      let from = previous;
+      let from = previous.mode === 'carry' ? { ...previous, released:true } : previous;
       if (descent) {
         const settle = ease(elapsed/descent);
         from = { ...previous, time: now, air: previous.air*(1-settle),

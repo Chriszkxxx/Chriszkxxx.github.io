@@ -1,4 +1,4 @@
-import { makePainter } from './pet-motion.js?v=3';
+import { makePainter } from './pet-motion.js?v=4';
 
 (() => {
   'use strict';
@@ -54,6 +54,17 @@ import { makePainter } from './pet-motion.js?v=3';
     const pose = { mode: 'still', time: clock, right: p.right, frame: 4, lean: 0,
       dip: 0, lift: 0, phase: p.phase, beat: 0, gait: 0, air: 0 };
     switch (p.state) {
+      case 'carry':
+        pose.mode = 'carry';
+        pose.held = t;
+        pose.sway = hold.swing;
+        pose.tug = hold.tug;
+        pose.frame = dragon ? 9 : 5;
+        break;
+      case 'placed':
+        pose.frame = dragon ? 9 : 5;
+        pose.lean = p.drop.tilt*(1-smooth(t/.32)) + .012*Math.sin(1.7*t);
+        break;
       case 'walk': {
         const path = p.path;
         const moving = smooth(t/.21) * smooth(left/.24);
@@ -178,6 +189,7 @@ import { makePainter } from './pet-motion.js?v=3';
     homes.append(bed);
     const actor = document.createElement('button');
     actor.type = 'button';
+    actor.setAttribute('aria-description', 'Drag to move. Drop on its own bed for a nap.');
     actor.className = 'pet-runner ' + name.toLowerCase();
     actor.innerHTML = `
       <span class="pet-shadow"></span>
@@ -231,8 +243,9 @@ import { makePainter } from './pet-motion.js?v=3';
     p.actor.classList.remove('airborne');
     p.actor.hidden = action === 'away' || (action === 'sleep' && !p.home.visible);
     const verb = action === 'sleep' ? 'Wake ' : action === 'peek' ? 'Find ' : 'Play with ';
-    if (action === 'fish') label(p.actor, 'Slowpoke is fishing with its tail');
-    else if (p === friend && !['sleep','peek','found'].includes(action) && (zone === 'intro' || zone === 'homes')) {
+    if (action === 'carry') label(p.actor,'Holding ' + p.name);
+    else if (action === 'fish') label(p.actor, 'Slowpoke is fishing with its tail');
+    else if (p === friend && !['sleep','peek','found'].includes(action) && (zone === 'intro' || zone === 'homes' || p.drop)) {
       label(p.actor, 'Go fishing with Slowpoke');
     } else label(p.actor, verb + p.name);
     label(p.bed, action === 'sleep' ? 'Wake ' + p.name + ' in its nest' : 'Call ' + p.name + ' home for a nap');
@@ -258,7 +271,9 @@ import { makePainter } from './pet-motion.js?v=3';
 
   function rest(p) {
     face(p, p.origin === 1);
+    const alreadySitting = p.state === 'carry' || p.state === 'placed';
     state(p, 'sleep', random(13, 22));
+    if (alreadySitting) p.since -= .25;
     place(p, p.home.x, p.home.y);
   }
 
@@ -276,7 +291,7 @@ import { makePainter } from './pet-motion.js?v=3';
 
   // Keep the feet planted. The pond appears behind the seated animal.
   function goFishing() {
-    if (zone !== 'intro' && zone !== 'homes') return false;
+    if (zone !== 'intro' && zone !== 'homes' && !friend.drop) return false;
     const room = size * 1.17;
     const tailLeft = friend.x > width-room || (friend.side === 1 && friend.x >= room);
     face(friend, tailLeft);
@@ -367,12 +382,13 @@ import { makePainter } from './pet-motion.js?v=3';
     p.path = { x0: p.x, y0: p.y, x, y, seconds, arrival, flight, cycles, u: 0, phase: p.phase };
   }
 
-  function offscreen(p, arrival = 'peek') {
-    const x = p.side === 1 ? -size : width + size;
+  function offscreen(p, arrival = 'peek', exitSide = p.side) {
+    const x = exitSide === 1 ? -size : width + size;
     travel(p, x, p.y, arrival, p === courier ? 2.9 : 4.9);
   }
 
   function home(p) {
+    p.drop = null;
     if (zone === 'homes') {
       if (p.state === 'peek' || p.state === 'found') place(p, p.side === 1 ? -size : width + size, floor);
       travel(p, p.home.x, p.home.y, 'sleep', 4);
@@ -413,6 +429,15 @@ import { makePainter } from './pet-motion.js?v=3';
   }
 
   function advance(p) {
+    if (hold?.p === p) {
+      if (p.didDrag) follow(hold);
+      return;
+    }
+    if (p.drop) {
+      if (clock >= p.until) return leaveSpot(p);
+      if (clock-p.since < .5) positionDrop(p);
+      return;
+    }
     if (p.path) {
       const path = p.path;
       const t = limit(1 - (p.until-clock)/path.seconds, 0, 1);
@@ -460,6 +485,7 @@ import { makePainter } from './pet-motion.js?v=3';
   }
 
   function visit() {
+    if (hold) return;
     if (!meeting && zone === 'intro' && clock >= nextVisit &&
         pair.every(p => p.state === 'idle' || p.path?.arrival === 'idle')) {
       meeting = 'approach';
@@ -512,6 +538,18 @@ import { makePainter } from './pet-motion.js?v=3';
       const bed = p.bed.getBoundingClientRect();
       p.home = { x: bed.left + bed.width/2, y: bed.bottom-bed.width*.115,
                  visible: bed.top < height + size && bed.bottom > 0 };
+      if (hold?.p === p && p.didDrag) continue;
+      const wasPlaced = !!p.drop;
+      if (p.drop) {
+        const anchor = p.drop.pageY - scrollY();
+        if (anchor > 0 && anchor < height + size*1.35) {
+          positionDrop(p);
+          animatePose(p);
+          continue;
+        }
+        p.drop = null;
+        startDay(p);
+      }
       if (changed && zone === 'intro' && p.state === 'sleep' && (paused || !p.home.visible)) {
         startDay(p);
         state(p, 'idle');
@@ -521,7 +559,7 @@ import { makePainter } from './pet-motion.js?v=3';
         p.actor.hidden = !p.home.visible;
       } else if (zone !== 'homes' && (p.state === 'peek' || p.state === 'found')) {
         if (!scrollTimer || changed) peekSpot(p);
-      } else if (changed) {
+      } else if (changed || wasPlaced) {
         if (p.path?.arrival === 'sleep' && prevZone !== 'homes') { rest(p); continue; }
         if (zone !== 'homes' && p.path?.arrival === 'peek') { peek(p); continue; }
         const left = p.side === 1;
@@ -569,7 +607,7 @@ import { makePainter } from './pet-motion.js?v=3';
     }
     // Give changing poses a frame on each display refresh. Let the timer
     // sleep between breaths on stationary poses and when both pets are away.
-    if (pair.some(p => !p.actor.hidden && (p.path || p.blending || p.state === 'fish' ||
+    if (pair.some(p => !p.actor.hidden && (p.path || p.blending || p.state === 'fish' || p.state === 'carry' ||
         clock-p.since < .55 || p.state === 'play' || p.state === 'wake' ||
         (p.state === 'sleep' && clock-p.since < 2.3) ||
         (p.state === 'sit' && p.until-clock < .65)))) schedule();
@@ -586,7 +624,118 @@ import { makePainter } from './pet-motion.js?v=3';
     schedule();
   }
 
+  // Pointer capture keeps the grip even when a fast swipe leaves the button.
+  // The press remains a normal click until it crosses the movement threshold.
+  let hold = null;
+  const scrollY = () => window.scrollY || 0;
+  function press(p, event) {
+    if (paused || hold || event.button !== 0 || !event.isPrimary) return;
+    p.didDrag = false;
+    const { pointerId:id, clientX:x, clientY:y } = event;
+    p.actor.setPointerCapture(id);
+    hold = { p, id, x, y, x0:x, y0:y, fromX:p.x, fromY:p.y, downY:scrollY(),
+      lastX:x, lastY:y, lastTime:clock, swing:0, velocity:0, tug:0, edge:0 };
+  }
+
+  function movePointer(event) {
+    if (!hold || event.pointerId !== hold.id) return;
+    if (event.type === 'pointermove' && event.pointerType === 'mouse' && !(event.buttons & 1)) {
+      return release(event,true);
+    }
+    const g = hold, p = g.p;
+    g.x = event.clientX;
+    g.y = event.clientY;
+    if (!p.didDrag) {
+      const slop = event.pointerType === 'touch' ? 8 : 5;
+      if (Math.hypot(g.x-g.x0,g.y-g.y0) < slop) return;
+      cancelVisit();
+      p.didDrag = true;
+      p.drop = null;
+      face(p,false);
+      state(p,'carry');
+      p.actor.title = '';
+      document.documentElement.classList.add('pet-in-hand');
+      p.actor.getAnimations().forEach(a => a.cancel());
+    }
+    schedule();
+  }
+
+  function nearBed(p,x,y) {
+    return zone === 'homes' && Math.abs(x-p.home.x) < size*.78 && Math.abs(y-p.home.y) < size*.56;
+  }
+
+  function follow(g) {
+    const p = g.p;
+    const dt = limit(clock-g.lastTime,0,.04);
+    if (dt > 0) {
+      // A damped pendulum follows the hand. The paws stay on the cursor
+      // while wings, belly and tail react to changes in direction.
+      const speed = limit((g.x-g.lastX)/(dt*size),-14,14);
+      const vertical = limit((g.y-g.lastY)/(dt*size),-12,12);
+      g.velocity += (155*(speed*.024-g.swing) - 17*g.velocity)*dt;
+      g.swing = limit(g.swing+g.velocity*dt,-.34,.34);
+      g.tug += (vertical*.03-g.tug)*(1-Math.exp(-13*dt));
+      g.lastTime=clock;
+      g.lastX=g.x;
+      g.lastY=g.y;
+    }
+    // Offset from the tip of the drawn cursor to the ground anchor.
+    const unit = size / p.art.unit;
+    place(p, g.x + (p === courier ? 34 : 76)*unit, g.y + (p === courier ? 187 : 175)*unit);
+    p.bed.classList.toggle('ready',nearBed(p,g.x,g.y));
+    // Holding at the upper/lower edge also reaches sections off screen.
+    const edge = g.y < 23 ? -1 : g.y > height-23 ? 1 : 0;
+    if (edge !== g.edge) { g.edge=edge; g.entered=clock; }
+    if (edge && clock-g.entered > .42 && dt) {
+      const speed=620*smooth((clock-g.entered-.42)/.55);
+      window.scrollBy({ top:edge*speed*dt, behavior:'instant' });
+    }
+  }
+
+  function release(event, cancel = false) {
+    if (!hold || (event && hold.id !== event.pointerId)) return;
+    if (!cancel && event) movePointer(event);
+    const g=hold, p=g.p;
+    if (p.didDrag && layoutDirty) measure();
+    if (p.didDrag && !cancel) follow(g);
+    hold=null;
+    if (p.actor.hasPointerCapture(g.id)) p.actor.releasePointerCapture(g.id);
+    if (!p.didDrag) return;
+    document.documentElement.classList.remove('pet-in-hand');
+    p.bed.classList.remove('ready');
+    startDay(p);
+    if (!cancel && nearBed(p,g.x,g.y)) {
+      rest(p);
+    } else {
+      const x = cancel ? g.fromX : g.x;
+      const y = cancel ? g.fromY + g.downY - scrollY() : g.y + size*(p === courier ? .70 : .55);
+      const half = size*.61;
+      const targetX = limit(x,half,width-half);
+      const targetY = limit(y,size*(p === courier ? 1.32 : 1.04),height-3);
+      p.drop = { x:targetX, pageY:targetY+scrollY(), dx:p.x-targetX, dy:p.y-targetY, tilt:g.swing };
+      state(p,'placed',12);
+      positionDrop(p);
+    }
+    schedule();
+  }
+
+  function positionDrop(p) {
+    const d=p.drop;
+    const u=paused || p.state !== 'placed' ? 1 : smooth((clock-p.since)/.24);
+    const x=limit(d.x,size*.61,width-size*.61);
+    const bounce=u===1 ? 0 : .07*size*Math.sin(Math.PI*u);
+    place(p,x+d.dx*(1-u),d.pageY-scrollY()+d.dy*(1-u)-bounce);
+  }
+
+  function leaveSpot(p) {
+    p.drop=null;
+    if ((zone==='intro'||zone==='homes') && Math.abs(p.y-floor)<size*.85) return choose(p);
+    // Take the shorter exit without swapping the two delivery positions.
+    offscreen(p, 'peek', p.x < width/2 ? 1 : -1);
+  }
+
   function updateMotion() {
+    if (paused && hold) release(null,true);
     lastFrame = 0;
     stage.classList.toggle('quiet', paused);
     for (const p of pair) {
@@ -596,8 +745,16 @@ import { makePainter } from './pet-motion.js?v=3';
     refresh();
   }
 
+  window.addEventListener('pointermove', movePointer);
+  window.addEventListener('pointerup', e => release(e));
+  window.addEventListener('pointercancel', e => release(e,true));
+  window.addEventListener('blur', () => release(null,true));
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') release(null,true); });
   pair.forEach(p => {
-    p.actor.addEventListener('click', () => {
+    p.actor.addEventListener('pointerdown', e => press(p,e));
+    p.actor.addEventListener('lostpointercapture', e => release(e,true));
+    p.actor.addEventListener('click', e => {
+      if (hold || (p.didDrag && e?.detail !== 0)) return;
       if (p.state === 'peek' || p.state === 'found') return found(p);
       cancelVisit();
       if (p.state === 'sleep') wake(p, true);
@@ -607,6 +764,7 @@ import { makePainter } from './pet-motion.js?v=3';
       schedule();
     });
     p.bed.addEventListener('click', () => {
+      if (hold) return;
       cancelVisit();
       if (p.state === 'sleep') wake(p, true);
       else home(p);
@@ -639,7 +797,11 @@ import { makePainter } from './pet-motion.js?v=3';
     }
     refresh();
   }, { passive: true });
-  document.addEventListener('visibilitychange', () => { lastFrame = 0; refresh(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) release(null,true);
+    lastFrame = 0;
+    refresh();
+  });
   const observer = new ResizeObserver(refresh);
   observer.observe(stage);
   observer.observe(document.documentElement);
