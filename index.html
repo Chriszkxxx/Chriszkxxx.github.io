@@ -53,6 +53,9 @@
         <div class="news-heading"><p class="eyebrow">Latest updates</p><h2 id="news-heading">News<span class="heading-dot">.</span></h2><p>Updates from my work.</p><span class="scroll-hint">Scroll for earlier updates ↓</span></div>
         <div class="news-scroll" role="region" aria-label="News timeline" tabindex="0">
         <ol class="news-list">
+          <li><time datetime="2026-12">DEC <span>2026</span></time><div><span class="news-tag publication-tag">Preprints</span><p>We posted <a href="https://arxiv.org/abs/2612.03822"><strong>3AGameFactory-VFX</strong></a> and <a href="https://arxiv.org/abs/2612.01413"><strong>3AGameFactory-GameBench</strong></a> on arXiv.</p></div></li>
+          <li><time datetime="2026-11">NOV <span>2026</span></time><div><span class="news-tag publication-tag">Preprint</span><p>Our paper on rigging and animating 3D assets, <a href="https://arxiv.org/abs/2611.30013"><strong>3AGameFactory-Motion</strong></a>, is on arXiv.</p></div></li>
+          <li><time datetime="2026-11">NOV <span>2026</span></time><div><span class="news-tag publication-tag">Open source</span><p><a href="https://github.com/OpenDCAI/GameFactory-3A"><strong>GameFactory-3A</strong></a> passed <strong>1,000 stars</strong> on GitHub. Thanks for your support!</p></div></li>
           <li><time datetime="2026-08">AUG <span>2026</span></time><div><span class="news-tag publication-tag">Open source</span><p>We open-sourced <a href="https://github.com/OpenDCAI/GameFactory-3A"><strong>GameFactory-3A</strong></a>, a toolkit for creating games with AI agents.</p></div></li>
           <li><time datetime="2026-08">AUG <span>2026</span></time><div><span class="news-tag">Education</span><p>Started my MSAI studies at <strong>Nanyang Technological University</strong>.</p></div></li>
           <li><time datetime="2026-07">JUL <span>2026</span></time><div><span class="news-tag">Experience</span><p>Joined <strong>Unity</strong> to work on avatar assets and motion retargeting.</p></div></li>
@@ -65,6 +68,36 @@
 
       <section id="research" class="section" aria-labelledby="research-heading">
         <div class="section-heading"><div><p class="eyebrow">Publications &amp; projects</p><h2 id="research-heading">Research</h2></div><span class="section-note">* Equal contribution</span></div>
+        <article class="paper" id="3agamefactory-gamebench">
+          <a class="paper-image page-preview" href="https://arxiv.org/pdf/2612.01413"><img src="assets/3agamefactory-gamebench-page1.webp" alt="First page of the 3AGameFactory-GameBench paper" width="918" height="1188" loading="lazy"></a>
+          <div class="paper-content">
+            <div class="paper-meta"><span>Preprint · 2026</span><span>Game development benchmarks</span></div>
+            <h3><a href="https://arxiv.org/abs/2612.01413">3AGameFactory-GameBench: A Benchmark for Evaluating LLMs' Real-World Game Development Capabilities</a></h3>
+            <p class="authors">Yifan Yang*, Bohan Zeng*, <strong>Kaixin Zhu*</strong>, Tianqi Xiao*, Yuanyi Yan*, Jinhang Liu*, Dongge Yu*, Zhou Liu*, Chengyu Shen*, Zeli Su*, Mingkun Chang*, Daili Hua*, Zihao Wu*, Yifan Dai*, Yuran Wang*, Chengzhuo Tong*, Hao Liang, Xiaochen Ma, Ruichuan An, Sheng Zhang, Zhen Hao Wong, Mingrui Chen, Yang Shi, Hongcheng Gao, Heng Chang, Jinhao Zhang, Tianyi Bai, Zeno Zeng, Penghao Zhao, Yuanbo Peng, Key Zhang, Qihui Zhao, Wentao Zhang</p>
+            <p class="paper-summary">GameBench tests how well AI agents build playable prototypes, create assets, and refine games through playtesting.</p>
+            <div class="paper-links"><a href="https://arxiv.org/abs/2612.01413">Paper ↗</a><a href="https://github.com/OpenDCAI/GameFactory-3A/blob/main/docs/papers/GameFactory3A-GameBench.md">Project ↗</a><a href="https://github.com/YF0224/GameFactory-3A-game-bench">Code ↗</a><a href="https://huggingface.co/datasets/YY222/bench">Dataset ↗</a></div>
+          </div>
+        </article>
+        <article class="paper" id="3agamefactory-vfx">
+          <a class="paper-image page-preview" href="https://arxiv.org/pdf/2612.03822"><img src="assets/3agamefactory-vfx-page1.webp" alt="First page of the 3AGameFactory-VFX paper" width="918" height="1188" loading="lazy"></a>
+          <div class="paper-content">
+            <div class="paper-meta"><span>Preprint · 2026</span><span>Real-time visual effects</span></div>
+            <h3><a href="https://arxiv.org/abs/2612.03822">3AGameFactory-VFX: Recovering Executable Effect Trees from Text and Video</a></h3>
+            <p class="authors">Dongge Yu, Yuran Wang, Bohan Zeng, <strong>Kaixin Zhu</strong>, Sheng Zhang, Yifan Yang, Zhou Liu, Daili Hua, Yifan Dai, Bozhou Li, Zihao Wu, Chengzhuo Tong, Kai Zeng, Ruichuan An, Xinlong Chen, Yang Shi, Yue Ding, Yiyan Ji, Heng Chang, Yuanxing Zhang, Wentao Zhang</p>
+            <p class="paper-summary">We turn text and optional reference footage into editable visual effects for Unreal Engine, Unity, and Godot.</p>
+            <div class="paper-links"><a href="https://arxiv.org/abs/2612.03822">Paper ↗</a><a href="https://github.com/OpenDCAI/GameFactory-3A/blob/main/docs/papers/GameFactory3A-VFX.md">Project ↗</a><a href="https://huggingface.co/datasets/dongyu2005/Inverse-VFX">Dataset ↗</a></div>
+          </div>
+        </article>
+        <article class="paper" id="3agamefactory-motion">
+          <a class="paper-image page-preview" href="https://arxiv.org/pdf/2611.30013"><img src="assets/3agamefactory-motion-page1.webp" alt="First page of the 3AGameFactory-Motion paper" width="918" height="1188" loading="lazy"></a>
+          <div class="paper-content">
+            <div class="paper-meta"><span>Preprint · 2026</span><span>3D animation</span></div>
+            <h3><a href="https://arxiv.org/abs/2611.30013">3AGameFactory-Motion: Agentic Rigging and Reliable Complex Motion Generation for Diverse 3D Assets</a></h3>
+            <p class="authors">Bohan Zeng, <strong>Kaixin Zhu</strong>, Yifan Yang, Dongge Yu, Zihao Wu, Yifan Dai, Zhou Liu, Junbo Niu, Xiaochen Ma, Shiran Ge, Zimo Meng, Junzhu Liang, Huanyao Zhang, Jinhang Liu, Tianqi Xiao, Jinhao Zhang, Tianyi Bai, Zeno Zeng, Penghao Zhao, Yuanbo Peng, Key Zhang, Wentao Zhang</p>
+            <p class="paper-summary">An AI agent writes short programs to rig and animate 3D assets, from winged creatures to machines.</p>
+            <div class="paper-links"><a href="https://arxiv.org/abs/2611.30013">Paper ↗</a><a href="https://github.com/OpenDCAI/GameFactory-3A/blob/main/docs/papers/GameFactory3A-Motion.md">Project ↗</a><a href="https://github.com/OpenDCAI/GameFactory-3A/tree/main/operators/gen_motion">Code ↗</a><a href="https://huggingface.co/datasets/zbhpku/DivDynBench">Dataset ↗</a></div>
+          </div>
+        </article>
         <article class="paper" id="world-models">
           <a class="paper-image page-preview" href="https://arxiv.org/pdf/2604.04707"><img src="assets/openworldlib-page1.webp" alt="First page of the OpenWorldLib paper" width="918" height="1188" loading="lazy"></a>
           <div class="paper-content">
@@ -165,7 +198,7 @@
         </div>
       </section>
     </main>
-    <footer><p>Kaixin Zhu <span aria-hidden="true">·</span> <a href="mailto:kaixinzhu56@gmail.com">kaixinzhu56@gmail.com</a></p><p>Last updated September 2026 <a href="#about" aria-label="Back to top">↑</a></p></footer>
+    <footer><p>Kaixin Zhu <span aria-hidden="true">·</span> <a href="mailto:kaixinzhu56@gmail.com">kaixinzhu56@gmail.com</a></p><p>Last updated December 2026 <a href="#about" aria-label="Back to top">↑</a></p></footer>
   </div>
 </body>
 </html>
