@@ -1,151 +1,97 @@
 (() => {
   'use strict';
   const stage = document.getElementById('page-pets');
-  if (!stage) return;
+  const homes = document.getElementById('pet-homes');
+  if (!stage || !homes) return;
 
-  // Separate joints keep the antennae, bag, feet and wings moving independently.
-  const dragonite = `
-    <svg viewBox="0 0 180 174" class="pet-art" aria-hidden="true" fill="none" stroke="#66422c" stroke-width="2.65" stroke-linecap="round" stroke-linejoin="round">
-      <defs>
-        <linearGradient id="courier-gold" x2=".34" y2="1">
-          <stop stop-color="#ffda81"/><stop offset=".56" stop-color="#f7af52"/><stop offset="1" stop-color="#d97c38"/>
-        </linearGradient>
-        <radialGradient id="courier-light" cx=".66" cy=".24" r=".82">
-          <stop stop-color="#ffe19a"/><stop offset=".53" stop-color="#ffc364"/><stop offset="1" stop-color="#e98b3f"/>
-        </radialGradient>
-        <linearGradient id="courier-wing" x2=".5" y2=".86">
-          <stop stop-color="#1d726d"/><stop offset="1" stop-color="#54beb0"/>
-        </linearGradient>
-        <linearGradient id="courier-cream" x2=".18" y2="1">
-          <stop stop-color="#fff3ce"/><stop offset="1" stop-color="#f0cd8d"/>
-        </linearGradient>
-      </defs>
-      <g class="d-tail">
-        <path fill="url(#courier-gold)" d="M93 122C68 145 26 138 11 104Q5 98 7 110C10 143 42 164 85 149Z"/>
-        <path fill="#ffe5aa" stroke="none" d="M10 113Q28 155 80 139L79 149Q23 160 10 113Z"/>
-      </g>
-      <g class="d-wing-far">
-        <path fill="url(#courier-wing)" d="M111 80L135 49Q160 56 173 102Q151 83 140 98Q132 87 117 96Z"/>
-        <path stroke="#216d64" stroke-width="2" d="M136 53L140 96"/>
-        <path fill="#ffbb5f" d="M112 84Q128 41 139 47Q163 58 173 102Q148 53 137 55L121 88Z"/>
-      </g>
-      <g class="d-wing-near">
-        <path fill="url(#courier-wing)" d="M77 81Q54 47 46 52Q19 62 9 103Q25 89 38 99Q46 86 68 101Z"/>
-        <path stroke="#216d64" stroke-width="2" d="M46 57Q35 79 38 97"/>
-        <path fill="#ffbb5f" d="M77 82Q58 44 45 49Q18 62 9 103Q27 67 46 57Q53 56 69 88Z"/>
-      </g>
-      <g class="step-b d-foot">
-        <path fill="url(#courier-gold)" d="M96 125Q130 113 126 148C131 149 146 151 143 159Q134 166 110 164Q98 161 96 125Z"/>
-        <path fill="ivory" d="M135 157Q142 151 146 160L138 162M126 164Q130 152 136 162Z" stroke-width="1.85"/>
-      </g>
-      <g class="step-a d-foot">
-        <path fill="url(#courier-gold)" d="M58 124Q47 142 57 159Q65 167 89 163Q99 159 87 151L85 131Z"/>
-        <path fill="ivory" stroke-width="1.85" d="M85 160Q88 152 96 161L89 163M72 164Q77 151 86 164Z"/>
-      </g>
-      <g class="pet-torso">
-        <g class="d-arm-far">
-          <path d="M113 80Q135 74 138 97Q156 99 149 111Q142 127 119 114" fill="url(#courier-gold)"/>
-          <path d="M141 103L148 96L148 104M146 107L154 103L150 112" fill="ivory" stroke-width="1.7"/>
-        </g>
-        <path fill="url(#courier-light)" d="M78 53C78 78 59 86 56 113C51 145 75 154 103 151C137 149 139 112 123 89L113 61Z"/>
-        <path fill="url(#courier-cream)" stroke="#aa682e" stroke-width="2" d="M92 68Q96 82 85 107C71 140 91 153 112 148Q138 142 128 106Q124 93 113 80L112 68Z"/>
-        <path stroke="#d6a767" stroke-width="2.4" d="M94 88Q105 92 118 90M90 101Q109 108 125 103M84 117Q106 125 130 118M85 134Q103 141 126 134"/>
-        <path d="M119 82Q102 111 66 124" stroke="#533321" stroke-width="7"/>
-        <path d="M118 81Q99 112 65 121" stroke="#a2643e" stroke-width="2"/>
-        <g class="d-bag" transform-origin="77 113">
-          <g transform="rotate(-10 74 126)">
-            <rect x="52" y="111" width="45" height="31" rx="6" fill="#593a30" stroke="#422b24"/>
-            <path fill="#fff6d8" stroke-width="2" d="M60 114V100H92V117Z"/>
-            <path stroke="#b96b4e" stroke-width="2" d="M61 102L76 111L91 102"/>
-            <path fill="#8c5441" stroke="#492f27" d="M52 114Q52 111 57 111H94L97 115V126Q81 133 52 125Z"/>
-            <rect x="71" y="124" width="9" height="9" rx="2" fill="#ffd87d" stroke-width="2"/>
-          </g>
-        </g>
-        <g class="d-arm-near">
-          <path fill="url(#courier-light)" d="M78 85Q66 74 53 94Q41 116 60 120Q70 121 75 99"/>
-          <path fill="ivory" stroke-width="1.7" d="M56 115L58 124L63 117M65 115L67 122L71 114"/>
-        </g>
-        <g class="pet-head">
-          <path d="M95 31Q99 18 108 12Q107 23 110 28" fill="#ffe7ab"/>
-          <path fill="url(#courier-light)" d="M77 72Q58 60 68 38C76 19 116 17 126 41Q128 46 128 52Q153 58 140 75Q132 86 110 85Q90 85 77 72Z"/>
-          <g class="d-whisker-a"><path d="M87 32C84 5 45 23 39 5" stroke-width="7"/><path d="M87 32C84 5 45 23 39 5" stroke="#ffe6a6" stroke-width="3.7"/></g>
-          <g class="d-whisker-b"><path d="M114 30C120 11 138 22 144 6" stroke-width="6.4"/><path d="M114 30C120 11 138 22 144 6" stroke="#ffe6a6" stroke-width="3.3"/></g>
-          <path d="M107 58Q130 44 141 61C153 76 126 88 104 81Q87 78 94 67Z" fill="#ffda91" stroke="none"/>
-          <g class="open-eyes">
-            <ellipse cx="92" cy="51" rx="7.6" ry="11.9" fill="#382e29" stroke="#4c3020" stroke-width="1.6"/>
-            <ellipse cx="121.5" cy="48.5" rx="5.2" ry="9.1" fill="#392f2a" stroke-width="1.3"/>
-            <path d="M88 57Q92 63 96 56M119 53Q122 56 124 52" stroke="#489d8b" stroke-width="3"/>
-            <g fill="#fffef8" stroke="none"><circle cx="94" cy="46" r="3.4"/><circle cx="122.5" cy="45.5" r="2.35"/></g>
-          </g>
-          <path class="closed-eyes" d="M84 52Q92 60 99 52M117 50Q121 55 126 49" stroke-width="3.7"/>
-          <path d="M117 60L119 61M134 59L133 60" stroke-width="2.2"/>
-          <path d="M100 69Q115 78 131 69" stroke-width="2.4"/>
-          <ellipse cx="81" cy="65" rx="7" ry="3" fill="#f08f68" stroke="none"/>
-        </g>
-      </g>
-    </svg>`;
-  // A lower center of gravity gives Slowpoke its shuffling gait.
-  const slowpoke = `
-    <svg viewBox="0 0 192 150" class="pet-art" aria-hidden="true" fill="none" stroke="#71464a" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round">
-      <defs>
-        <linearGradient id="poke-rose" x2=".28" y2="1">
-          <stop stop-color="#ffced6"/><stop offset=".55" stop-color="#f5a4b4"/><stop offset="1" stop-color="#d87e95"/>
-        </linearGradient>
-        <radialGradient id="poke-light" cx=".34" cy=".12" r=".92">
-          <stop stop-color="#ffd3d4"/><stop offset=".7" stop-color="#ffb3bf"/><stop offset="1" stop-color="#ee96a7"/>
-        </radialGradient>
-        <linearGradient id="poke-snout" x2="0" y2="1">
-          <stop stop-color="#fff1d5"/><stop offset="1" stop-color="#e4c4a9"/>
-        </linearGradient>
-      </defs>
-      <g class="s-tail">
-        <path d="M138 98C171 46 116 10 71 25Q65 26 68 21C91 -6 187 4 182 81Q181 106 158 119Z" fill="url(#poke-rose)"/>
-        <path d="M68 21Q86 3 116 10Q108 13 109 20Q99 15 96 22Q79 20 71 25Q65 26 68 21Z" stroke="none" fill="#fff1db"/>
-        <path d="M115 9Q85 3 68 21Q65 26 71 25Q85 20 98 22"/>
-        <path d="M121 14Q157 21 168 43" stroke="#ffd4da" stroke-width="3.6"/>
-      </g>
-      <g class="step-b">
-        <path fill="url(#poke-rose)" d="M139 104Q163 101 171 116Q189 122 182 132Q171 142 144 135L132 117Z"/>
-        <path fill="ivory" stroke-width="2" d="M179 131Q188 128 185 136L175 136Z"/>
-        <path fill="url(#poke-rose)" d="M39 103Q2 111 9 131Q12 138 38 135L53 119Z"/>
-        <path fill="ivory" stroke-width="2" d="M17 131Q17 139 6 136Q7 131 17 131Z"/>
-      </g>
-      <g class="pet-torso">
-        <path fill="url(#poke-rose)" d="M61 83C84 51 138 53 160 81Q177 102 166 127Q161 141 120 137L69 136Z"/>
-        <path d="M94 66Q119 59 139 72" stroke="#ffd2d6" stroke-width="4"/>
-        <g class="step-a">
-          <path fill="url(#poke-rose)" d="M152 113Q157 119 159 129Q161 143 133 140H117Q109 134 124 128"/>
-          <path fill="#fffbf2" stroke-width="2" d="M121 135Q124 142 111 140Q109 135 121 135Z"/>
-        </g>
-        <g class="pet-head">
-          <path d="M23 78C2 66 24 46 38 62" fill="url(#poke-rose)"/>
-          <path fill="url(#poke-light)" d="M15 100Q11 64 44 57Q85 48 98 84Q108 112 87 126Q55 144 24 118Z"/>
-          <g class="s-ear">
-            <path d="M70 67C69 47 98 44 99 64C100 81 71 81 81 65Q85 60 90 65" fill="url(#poke-light)"/>
-          </g>
-          <path d="M31 61Q40 56 52 58" stroke="#ffe4e3" stroke-width="3"/>
-          <g class="open-eyes" fill="#fffdf7" stroke-width="2.2">
-            <ellipse cx="23" cy="84" rx="8" ry="12" transform="rotate(15 23 84)"/>
-            <ellipse cx="62" cy="85" rx="12.8" ry="13.6"/>
-            <g fill="#38282c" stroke="none"><circle cx="20" cy="81" r="2.1"/><circle cx="58" cy="83" r="2.15"/></g>
-          </g>
-          <path class="closed-eyes" stroke-width="3.7" d="M16 84Q21 89 28 84M52 85Q61 91 71 84"/>
-          <ellipse cx="82" cy="98" rx="7.5" ry="3.4" fill="#fa8d98" stroke="none"/>
-          <g class="s-jaw">
-            <path fill="url(#poke-snout)" d="M17 102Q22 131 51 132Q83 132 78 103Z"/>
-            <path fill="#774859" d="M22 101Q23 124 50 126Q69 127 74 107Z"/>
-            <path fill="#ef93a2" stroke-width="1.8" d="M30 119Q47 109 65 120Q53 133 30 119Z"/>
-            <path fill="ivory" stroke-width="1.7" d="M30 105Q34 118 38 106M60 109Q63 120 69 108"/>
-          </g>
-          <path fill="url(#poke-snout)" d="M8 98C10 85 31 83 52 90Q77 96 80 106Q66 115 41 109Q28 106 15 108Q6 108 8 98Z"/>
-          <path d="M21 100L22 102M33 100L32 102" stroke-width="2"/>
-        </g>
-        <g class="step-a">
-          <path d="M103 110Q87 104 68 127Q61 138 50 136Q44 145 76 142Q100 140 112 126" fill="url(#poke-light)"/>
-          <path d="M67 135Q68 143 52 142Q52 136 67 135Z" fill="ivory" stroke-width="1.9"/>
-        </g>
-      </g>
-    </svg>`;
+  // Each cel records a rectangle in the original sheet plus the horizontal
+  // anchor of its pelvis. Trimmed frames can then share one ground line.
+  const dragonite = {
+    sheet: 'assets/dragonite-poses.webp', width: 1448, height: 1086, unit: 270,
+    portrait: '54 0 271 342',
+    frames: [
+      [54,0,271,342,179], [435,0,249,339,532], [781,0,266,340,891], [1162,0,245,343,1250],
+      [57,361,262,349,175], [385,362,312,320,520], [698,396,375,272,873], [1113,385,316,283,1246],
+      [32,718,296,351,175], [402,723,274,339,537], [765,726,270,336,896], [1097,825,325,230,1258]
+    ]
+  };
+  const slowpoke = {
+    sheet: 'assets/slowpoke-poses.webp', width: 1536, height: 1024, unit: 309,
+    portrait: '13 811 358 188',
+    frames: [
+      [29,16,318,303,182], [412,21,325,296,565], [794,27,331,276,947], [1177,13,336,304,1330],
+      [30,362,321,307,182], [437,368,302,298,584], [825,357,294,312,960], [1195,372,309,297,1341],
+      [13,709,360,291,181], [397,749,360,251,565], [775,819,366,175,945], [1159,819,368,175,1329]
+    ]
+  };
+
+  function sprite(art, crop) {
+    return `<svg aria-hidden="true" viewBox="${crop}"><image href="${art.sheet}"
+      width="${art.width}" height="${art.height}"/></svg>`;
+  }
+
+  function showFrame(p, index) {
+    if (p.frame === index) return;
+    p.frame = index;
+    p.actor.dataset.frame = index;
+    const [x, y, w, h, pivot] = p.art.frames[index];
+    const offset = (pivot - x) / p.art.unit;
+    p.sprite.setAttribute('viewBox', [x,y,w,h].join(' '));
+    p.sprite.style.width = `calc(var(--pet) * ${w / p.art.unit})`;
+    p.sprite.style.left = `calc(50% - var(--pet) * ${offset})`;
+  }
+
+  // Redraw only when the pose changes. Feet are phased by distance covered,
+  // wings by time. At rest the pets linger in each pose for several seconds.
+  function animatePose(p) {
+    if (p.actor.hidden) return;
+    const t = clock - p.since;
+    const dragon = p === courier;
+    if (p.state === 'peek' || p.state === 'found') {
+      // The two reclining cels are aligned, including the nose and forepaws.
+      const blink = !dragon && p.state === 'peek' && ((t > 1.6 && t < 2) || (t > 4.5 && t < 4.85));
+      if (p.blink !== blink) {
+        p.blink = blink;
+        p.portrait.setAttribute('viewBox', blink ? '397 811 358 188' : p.art.portrait);
+      }
+      return;
+    }
+    let frame = 4;
+    switch (p.state) {
+      case 'walk':
+        if (p.path.flight) frame = [5,6,7,6][Math.floor(t * 6.4) % 4];
+        else {
+          const stride = dragon ? .69 : .48;
+          const steps = Math.hypot(p.x - p.path.x0, p.y - p.path.y0) / (size * stride);
+          frame = Math.floor(Math.min(steps * 4, t * 9)) % 4;
+        }
+        break;
+      case 'sit':
+        frame = dragon ? (t < 2.8 ? 9 : 10) : (t < 1.6 ? 5 : t < 3.5 ? 8 : 9);
+        break;
+      case 'sleep':
+        if (dragon) frame = t < .6 ? 9 : t < 1.75 ? 10 : 11;
+        else frame = t < .4 ? 8 : t < 1.25 ? 9 : t % 5.6 > 4.8 ? 11 : 10;
+        break;
+      case 'wake':
+        frame = dragon ? (t < .4 ? 10 : t < 1.3 ? 9 : 4) : (t < .7 ? 9 : t < 1.2 ? 8 : 5);
+        break;
+      case 'deliver':
+        frame = t >= .35 && t < 1.2 ? 8 : 4;
+        break;
+      case 'receive':
+        frame = t < .9 ? 8 : t < 2.25 ? 5 : t < 2.65 ? 7 : 5;
+        break;
+      case 'play':
+        if (dragon) frame = t < .35 ? 4 : t < 1.52 ? 8 : 4;
+        else frame = t < .5 ? 5 : t < 1.6 ? 6 : t < 2.3 ? 7 : 5;
+        break;
+      case 'idle':
+        if (!dragon && p.loaf) frame = 8;
+        break;
+    }
+    showFrame(p, frame);
+  }
 
   const letter = `<svg viewBox="0 0 42 34" aria-hidden="true" stroke="#86533c" stroke-width="2.3" stroke-linejoin="round">
     <rect x="2" y="4" width="38" height="27" rx="3" fill="#fff6de"/>
@@ -182,228 +128,418 @@
       </g>
     </svg>`;
   }
-  // The trail is the open strip immediately above the news panel.
+
+  // Clip the roaming layer to the viewport. The beds are ordinary document
+  // elements below Education, independent of the pets' current position.
+  const scene = document.createElement('div');
+  scene.className = 'pet-scene';
   const makePet = (name, art, side) => {
     const bed = document.createElement('button');
     bed.type = 'button';
-    bed.className = 'pet-bed bed-' + side;
-    bed.innerHTML = bedArt(side === 'left');
+    bed.className = 'pet-bed ' + (side === 1 ? 'bed-left' : 'bed-right');
+    bed.innerHTML = bedArt(side === 1);
+    homes.append(bed);
     const actor = document.createElement('button');
     actor.type = 'button';
     actor.className = 'pet-runner ' + name.toLowerCase();
     actor.innerHTML = `
       <span class="pet-shadow"></span>
-      <span class="pet-face"><span class="pet-lift">${art}</span></span>
+      <span class="pet-face">
+        <span class="pet-lift">${sprite(art, art.frames[4].slice(0,4).join(" "))}</span>
+        <span class="pet-look">${sprite(art, art.portrait)}</span>
+      </span>
       <span class="pet-snore" aria-hidden="true"><i>z</i><i>z</i></span>
       <span class="pet-reaction" aria-hidden="true">
         <svg viewBox="0 0 32 30"><path fill="#db7771" stroke="#a7544c" stroke-width="1.5" d="M16 27C-13 10 9 -6 16 8C24 -6 45 10 16 27Z"/></svg>
       </span>
-      <span class="pet-toy" aria-hidden="true">${side === 'left' ? letter : '<i></i><i></i><i></i>'}</span>`;
-    stage.append(bed, actor);
-    return {
-      name, bed, actor, sign: side === 'left' ? 1 : -1,
-      at: 0, target: 0, until: 0, nextNap: 0, nextPlay: 0, state: '', route: [], speed: 0
-    };
+      <span class="pet-bubbles" aria-hidden="true"><i></i><i></i><i></i></span>`;
+    scene.append(actor);
+    return { name, art, bed, actor, side, origin: side, sprite: actor.querySelector('.pet-lift svg'),
+      portrait: actor.querySelector('.pet-look svg'), blink: false,
+      state: '', x: 0, y: 0, since: 0, until: 0, nextSit: 0,
+      nextPlay: 0, nextNap: 0, nextPeek: 0, path: null, corner: null };
   };
-
-  const courier = makePet('Dragonite', dragonite, 'left');
-  const friend = makePet('Slowpoke', slowpoke, 'right');
+  const courier = makePet('Dragonite', dragonite, 1);
+  const friend = makePet('Slowpoke', slowpoke, -1);
   const pair = [courier, friend];
   const delivery = document.createElement('span');
-  delivery.className = 'pet-letter';
-  delivery.innerHTML = letter;
-  const pause = document.createElement('button');
-  pause.type = 'button';
-  pause.className = 'pet-pause';
-  pause.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
-    <path class="pause-bars" d="M5 4h3.5v12H5zm6.5 0H15v12h-3.5z"/>
-    <path class="play-arrow" d="M5 3L16 10L5 17Z"/>
-  </svg>`;
-  stage.append(delivery, pause);
-  stage.hidden = false;
+  delivery.className = 'pet-transfer';
+  delivery.innerHTML = `<span class="pet-letter">${letter}</span>`;
+  scene.append(delivery);
+
+  const controls = document.createElement('div');
+  controls.className = 'pet-controls';
+  controls.innerHTML = `
+    <button type="button" class="pet-seek" aria-label="Play hide-and-seek" title="Play hide-and-seek">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+        <ellipse cx="4" cy="10" rx="2.1" ry="3" transform="rotate(-24 4 10)"/>
+        <ellipse cx="20" cy="10" rx="2.1" ry="3" transform="rotate(24 20 10)"/>
+        <ellipse cx="9" cy="5.5" rx="2.3" ry="3.3"/><ellipse cx="15" cy="5.5" rx="2.3" ry="3.3"/>
+        <path d="M5 18C5 15 9 10 12 10S19 15 19 18C19 23 14 20 12 20S5 23 5 18"/>
+      </svg>
+    </button>
+    <button type="button" class="pet-pause">
+      <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
+        <path class="pause-bars" d="M5 4h3.5v12H5zm6.5 0H15v12h-3.5z"/>
+        <path class="play-arrow" d="M5 3L16 10L5 17Z"/>
+      </svg>
+    </button>`;
+  const seek = controls.querySelector('.pet-seek');
+  const pause = controls.querySelector('.pet-pause');
+  stage.append(controls, scene);
+  stage.hidden = homes.hidden = false;
 
   const random = (min, max) => min + Math.random() * (max - min);
+  const limit = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const remember = 'homepage-pets-paused';
   let paused = motion.matches;
   try { paused ||= localStorage.getItem(remember) === 'yes'; } catch {}
-  let clock = 0, lastFrame = 0, frameId = 0, idleTimer = 0;
-  let layoutDirty = true, visible = true, mode, group = '', nextVisit = 0, goodbye = 0;
-  let size, center;
+  let clock = 0, lastFrame = 0, frameId = 0, idleTimer = 0, layoutDirty = true;
+  let width, height, size, gutter, floor = 0, zone, scrollTimer = 0;
+  let meeting = '', nextVisit = 1.3, goodbye = 0;
 
   function label(button, text) {
     button.setAttribute('aria-label', text);
     button.title = text;
   }
 
-  function setState(pet, state, duration = 0) {
-    pet.state = state;
-    pet.until = clock + duration;
-    pet.actor.dataset.state = state;
-    const sleep = state === 'sleep';
-    label(pet.actor, (sleep ? 'Wake ' : 'Play with ') + pet.name);
-    label(pet.bed, sleep ? 'Wake ' + pet.name + ' in its nest' : 'Call ' + pet.name + ' home for a nap');
-    if (sleep) pet.actor.classList.remove('outbound');
+  function state(p, action, duration = 0) {
+    p.path = null;
+    p.since = clock;
+    p.until = clock + duration;
+    p.loaf = action === 'idle' && p === friend && (clock < 1 || Math.random() < .48);
+    p.state = p.actor.dataset.state = action;
+    p.actor.classList.remove('airborne');
+    p.actor.hidden = action === 'away' || (action === 'sleep' && !p.home.visible);
+    const verb = action === 'sleep' ? 'Wake ' : action === 'peek' ? 'Find ' : 'Play with ';
+    label(p.actor, verb + p.name);
+    label(p.bed, action === 'sleep' ? 'Wake ' + p.name + ' in its nest' : 'Call ' + p.name + ' home for a nap');
   }
 
-  function position(pet) {
-    const { route, at, actor } = pet;
-    const distance = at * pet.length;
-    let i = 1;
-    while (i < route.length - 1 && distance > route[i].d) i++;
-    const start = route[i - 1], end = route[i];
-    const u = (distance - start.d) / (end.d - start.d || 1);
-    const x = start.x + (end.x - start.x) * u;
-    const y = start.y + (end.y - start.y) * u;
-    actor.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) translate(-50%,-100%)`;
-    const flying = pet === courier && Math.abs(start.y - end.y) > 50 && pet.state === 'walk';
-    actor.classList.toggle('airborne', flying);
+  function face(p, right) {
+    p.actor.classList.toggle('faces-right', right);
+  }
+
+  function place(p, x, y) {
+    p.x = x;
+    p.y = y;
+    p.actor.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) translate(-50%,-100%)`;
+  }
+
+  function startDay(p) {
+    p.nextSit = clock + random(11, 24);
+    p.nextPlay = clock + random(16, 27);
+    p.nextNap = clock + random(44, 68);
+    p.nextPeek = clock + random(17, 30);
+  }
+
+  function rest(p) {
+    face(p, p.origin === 1);
+    state(p, 'sleep', random(13, 22));
+    place(p, p.home.x, p.home.y);
+  }
+
+  function wake(p, tapped = false) {
+    startDay(p);
+    state(p, 'wake', 2);
+    if (tapped) love(p);
+  }
+
+  function play(p, tapped = false) {
+    p.nextPlay = clock + random(22, 40);
+    state(p, 'play', p === courier ? 2.35 : 2.95);
+    if (tapped) love(p);
+  }
+
+  function love(p) {
+    const heart = p.actor.querySelector('.pet-reaction');
+    heart.getAnimations().forEach(a => a.cancel());
+    heart.animate([
+      { opacity: 0, transform: 'translateY(4px) scale(.45)' },
+      { opacity: 1, transform: 'translateY(-3px) scale(1)', offset: .28 },
+      { opacity: 0, transform: 'translateY(-16px) scale(.82)' }
+    ], { duration: 1450, easing: 'ease-out' });
+  }
+
+  // Fit a face into the first available gap near either corner. If both
+  // corners are full of text, keep the whole button inside the page margin.
+  function peekSpot(p) {
+    const left = p.side === 1, top = p.corner === 'top';
+    const full = Math.round(size * 1.09);
+    let h = full, y = top ? 9 : height - 9 - h;
+    if (gutter < full * .64) {
+      const blocks = [];
+      const content = 'a, p, h1, h2, h3, .section-note, .news-scroll, .pet-controls, .pet-bed, .institution-logo, .paper-meta';
+      for (const el of document.querySelectorAll(content)) {
+        const r = el.getBoundingClientRect();
+        if (!r.height || r.bottom < 0 || r.top > height) continue;
+        if ((left ? r.left : width - r.right) > full * .64) continue;
+        blocks.push(r);
+      }
+      blocks.sort((a, b) => a.top - b.top);
+      blocks.push({ top: height - 3, bottom: height });
+      h = Math.min(full, Math.floor(gutter * 1.65));
+      y = top ? 7 : height - 7 - h;
+      let start = 7, best = Infinity;
+      for (const r of blocks) {
+        const end = Math.floor(r.top) - 4;
+        const room = Math.min(full, end - start);
+        const upper = start < height - end;
+        const inset = upper ? start : height - end;
+        const cost = inset + (full - room) * 1.8 + (top === upper ? 0 : 45);
+        if (inset < height * .23 && room >= full * .62 && cost < best) {
+          best = cost;
+          h = room;
+          y = upper ? start : end - h;
+        }
+        start = Math.max(start, Math.ceil(r.bottom) + 4);
+      }
+    }
+    const w = Math.round(h * .54);
+    p.actor.style.setProperty('--reveal', w + 'px');
+    p.actor.style.setProperty('--look', h + 'px');
+    p.actor.classList.toggle('low-corner', y > height/2);
+    place(p, left ? w/2 : width - w/2, y + h);
+  }
+
+  function peek(p) {
+    p.corner = Math.random() < .5 ? 'top' : 'bottom';
+    p.nextPeek = clock + random(28, 52);
+    const duration = random(5.6, 8.8);
+    p.actor.style.setProperty('--peek-time', duration + 's');
+    state(p, 'peek', duration);
+    face(p, p.side === 1);
+    peekSpot(p);
+  }
+
+  function found(p) {
+    state(p, 'found', 1.4);
+    love(p);
+  }
+
+  // Use time-based paths so position and foot speed don't depend on refresh rate.
+  function travel(p, x, y, arrival = 'idle', maxSeconds = 8) {
+    const distance = Math.hypot(x - p.x, y - p.y);
+    const speed = (p === courier ? 62 : 40) * size/90;
+    const seconds = limit(distance / (speed * random(.9, 1.12)), .45, maxSeconds);
+    state(p, 'walk', seconds);
+    const flight = p === courier && (distance > size * 2.6 || Math.abs(p.y-y) > 35);
+    p.actor.classList.toggle('airborne', flight);
+    if (Math.abs(x - p.x) > 4) face(p, x > p.x);
+    p.path = { x0: p.x, y0: p.y, x, y, seconds, arrival, flight };
+  }
+
+  function offscreen(p, arrival = 'peek') {
+    const x = p.side === 1 ? -size : width + size;
+    travel(p, x, p.y, arrival, arrival === 'peek' ? 2.5 : 4.4);
+  }
+
+  function home(p) {
+    if (zone === 'homes') {
+      if (p.state === 'peek' || p.state === 'found') place(p, p.side === 1 ? -size : width + size, floor);
+      travel(p, p.home.x, p.home.y, 'sleep', 4);
+    } else if (zone === 'corners' || p.state === 'peek' || p.state === 'found') rest(p);
+    else offscreen(p, 'sleep');
+  }
+
+  function choose(p, returning = false) {
+    if (zone === 'corners') {
+      state(p, 'away', random(6, 13));
+      return;
+    }
+    const left = p.side === 1;
+    if (zone === 'margins') {
+      const x = random(size*.68, Math.max(size*.69, gutter-size*.78));
+      const y = random(size*1.65, height-46);
+      travel(p, left ? x : width-x, y, 'idle', 6.5);
+      return;
+    }
+    const other = p === courier ? friend : courier;
+    const closest = left ? Math.min : Math.max;
+    const together = !['peek','found','away','sleep'].includes(other.state);
+    const boundary = together ? closest(other.x, other.path?.x ?? other.x) : (left ? width : 0);
+    const maxTravel = limit((left ? boundary : width-boundary) - size*1.2,
+      size*.7, Math.min(width*.79, width-size*1.9));
+    const far = returning || (left ? p.x : width - p.x) < width*.29;
+    const distance = maxTravel * (far ? random(.74, 1) : random(.2,.54));
+    const x = limit(distance, size*.7, width-size*.7);
+    travel(p, left ? x : width-x, floor);
+  }
+
+  function emerge(p) {
+    if (zone === 'corners') return state(p, 'away', random(7, 16));
+    const y = zone === 'margins' ? random(height*.37,height*.86) : floor;
+    place(p, p.side === 1 ? -size*.65 : width+size*.65, y);
+    choose(p, true);
+  }
+
+  function advance(p) {
+    if (p.path) {
+      const path = p.path;
+      const t = limit(1 - (p.until-clock)/path.seconds, 0, 1);
+      const u = t - Math.sin(2 * Math.PI * t) * .045;
+      const arc = path.flight ? Math.sin(Math.PI*t) * (zone === 'margins' ? size*.52 : size*.11) : 0;
+      place(p, path.x0 + (path.x-path.x0)*u, path.y0 + (path.y-path.y0)*u - arc);
+      if (t < 1) return;
+      if (path.arrival === 'peek') return peek(p);
+      if (path.arrival === 'sleep') return rest(p);
+      if (path.arrival === 'wait') return state(p, 'wait');
+      return state(p, 'idle', random(2.5,5.5));
+    }
+    if (meeting || clock < p.until) return;
+    switch (p.state) {
+      case 'peek': case 'found': return emerge(p);
+      case 'away': return peek(p);
+      case 'sleep':
+        if (zone === 'homes') return wake(p);
+        startDay(p);
+        return emerge(p);
+      case 'sit': case 'wake': case 'play': return state(p, 'idle', random(1,2));
+    }
+    if (clock >= p.nextNap && (zone === 'homes' ||
+        pair.every(other => other.state !== 'sleep' && other.path?.arrival !== 'sleep'))) return home(p);
+    if (clock >= p.nextPeek) return offscreen(p);
+    if (clock >= p.nextPlay) return play(p);
+    if (clock >= p.nextSit) {
+      p.nextSit = clock + random(25,43);
+      return state(p, 'sit', random(4.2,6.1));
+    }
+    choose(p);
+  }
+
+  function cancelVisit() {
+    if (!meeting) return;
+    meeting = '';
+    stage.classList.remove('delivering');
+    nextVisit = clock + random(49, 75);
+    pair.forEach(p => state(p, 'idle', random(.6, 1.6)));
+  }
+
+  function visit() {
+    if (!meeting && zone === 'intro' && clock >= nextVisit &&
+        pair.every(p => p.state === 'idle' || p.path?.arrival === 'idle')) {
+      meeting = 'approach';
+      for (const p of pair) travel(p, width/2 - p.side*size*.64, floor, 'wait', 5);
+    }
+    if (meeting === 'approach' && pair.every(p => p.state === 'wait')) {
+      meeting = 'handoff';
+      pair.forEach(p => face(p, p.side === 1));
+      state(courier, 'deliver');
+      state(friend, 'receive');
+      stage.classList.add('delivering');
+      delivery.classList.toggle('reverse', courier.side < 0);
+      goodbye = clock + 3.1;
+    }
+    if (meeting === 'handoff' && clock >= goodbye) {
+      cancelVisit();
+      pair.forEach(p => {
+        if (p.nextPeek < clock + 4) offscreen(p);
+        else choose(p);
+      });
+    }
+  }
+
+  function hideAndSeek() {
+    cancelVisit();
+    nextVisit = clock + 28;
+    for (const p of pair) {
+      if (p.state === 'sleep') startDay(p);
+      if (zone === 'corners' || p.actor.hidden || p.state === 'peek' || p.state === 'found') {
+        state(p, 'away', random(.55, 1.25));
+      } else offscreen(p);
+      // Run off one edge, then surprise the visitor from the opposite side.
+      p.side *= -1;
+    }
   }
 
   function measure() {
     layoutDirty = false;
-    const box = stage.getBoundingClientRect();
-    const gutter = getComputedStyle(courier.bed).position === 'fixed';
-    const width = document.documentElement.clientWidth;
-    const height = window.innerHeight;
-    const inView = box.top >= -5 && box.bottom <= height - 2;
-    const previous = mode;
-    mode = !gutter ? 'inline' : inView ? 'crossing' : 'margins';
-    visible = gutter || (box.bottom > -10 && box.top < height + 10);
-    size = courier.actor.offsetWidth;
-    const railY = gutter ? box.bottom + 1 : box.height + 1;
-    center = (gutter ? width : box.width) / 2;
-    const span = Math.max(0, (width - box.width) / 2 - size - 9);
-    for (const pet of pair) {
-      const bed = pet.bed.getBoundingClientRect();
-      const x = bed.left + bed.width / 2 - (gutter ? 0 : box.left);
-      const y = bed.bottom - bed.width * .1 - (gutter ? 0 : box.top);
-      const side = pet.sign;
-      const points = [[x, y]];
-      if (mode === 'margins') {
-        // Stay in the unoccupied margin while reading a paper or the CV.
-        const reach = Math.min(span * .42, 105);
-        const top = Math.max(118, height * .35);
-        points.push([x + side * reach, y * .72 + top * .28],
-                    [x - side * reach, y * .36 + top * .64],
-                    [x + side * reach * .65, top]);
-      } else {
-        if (gutter && y > railY + 20) points.push([x, railY]);
-        points.push([center - side * size * .59, railY]);
+    const track = stage.getBoundingClientRect(), garden = homes.getBoundingClientRect();
+    const prevZone = zone, prevFloor = floor, oldWidth = width;
+    width = document.documentElement.clientWidth;
+    height = window.innerHeight;
+    gutter = track.left;
+    // The measuring element keeps CSS and motion in sync across breakpoints.
+    size = ruler.offsetWidth;
+    if (garden.top < height - size*.67 && garden.bottom > 0) {
+      zone = 'homes';
+      floor = garden.bottom - size*.12;
+    } else if (track.bottom > size*.7 && track.bottom <= height + size*.24) {
+      zone = 'intro';
+      floor = track.bottom;
+    } else if (gutter >= size*1.38 && height > size*3.4) {
+      zone = 'margins';
+    } else {
+      zone = 'corners';
+    }
+    const changed = prevZone !== zone || oldWidth !== width;
+    if (changed) cancelVisit();
+    delivery.style.top = (floor - size * .82) + 'px';
+    for (const p of pair) {
+      if (zone === 'homes') p.side = p.origin;
+      const bed = p.bed.getBoundingClientRect();
+      p.home = { x: bed.left + bed.width/2, y: bed.bottom-bed.width*.115,
+                 visible: bed.top < height + size && bed.bottom > 0 };
+      if (changed && zone === 'intro' && p.state === 'sleep' && (paused || !p.home.visible)) {
+        startDay(p);
+        state(p, 'idle');
       }
-      let len = 0;
-      pet.route = points.map(([x, y], i) => {
-        if (i) len += Math.hypot(x - points[i-1][0], y - points[i-1][1]);
-        return { x, y, d: len };
-      });
-      pet.length = len;
-      position(pet);
-    }
-    if (previous && previous !== mode) {
-      if (group) cancelVisit();
-      stage.animate([{ opacity: .18 }, { opacity: 1 }], {duration: paused ? 0 : 300});
-    }
-  }
-
-  function walk(pet, target) {
-    pet.target = target;
-    pet.speed = random(.91, 1.08) * (pet === courier ? 51 : 34) * size / 90;
-    pet.actor.classList.toggle('outbound', target < pet.at);
-    setState(pet, 'walk');
-  }
-
-  function wake(pet) {
-    pet.nextPlay = clock + random(12, 25);
-    pet.nextNap = clock + random(32, 58);
-    setState(pet, 'idle', random(1, 2.3));
-    pet.actor.classList.remove('outbound');
-  }
-
-  function play(pet, tapped = false) {
-    pet.nextPlay = clock + random(21, 43);
-    setState(pet, 'play', pet === courier ? 2.35 : 2.95);
-    if (tapped) {
-      const heart = pet.actor.querySelector('.pet-reaction');
-      heart.getAnimations().forEach(a => a.cancel());
-      heart.animate([
-        { opacity: 0, transform: 'translateY(5px) scale(.45)' },
-        { opacity: 1, transform: 'translateY(-3px) scale(1)', offset: .28 },
-        { opacity: 0, transform: 'translateY(-18px) scale(.82)' }
-      ], { duration: 1350, easing: 'ease-out' });
-    }
-  }
-
-  function advance(pet, dt) {
-    if (pet.state === 'walk') {
-      const remaining = pet.target - pet.at;
-      const step = dt * pet.speed / Math.max(1, pet.length);
-      if (Math.abs(remaining) > step) {
-        pet.at += Math.sign(remaining) * step;
-      } else {
-        pet.at = pet.target;
-        if (pet.target === 0) setState(pet, 'sleep', random(15, 29));
-        else setState(pet, 'idle', random(3.5, 8.2));
+      if (p.state === 'sleep') {
+        place(p, p.home.x, p.home.y);
+        p.actor.hidden = !p.home.visible;
+      } else if (zone !== 'homes' && (p.state === 'peek' || p.state === 'found')) {
+        if (!scrollTimer || changed) peekSpot(p);
+      } else if (changed) {
+        if (p.path?.arrival === 'sleep' && prevZone !== 'homes') { rest(p); continue; }
+        if (zone !== 'homes' && p.path?.arrival === 'peek') { peek(p); continue; }
+        const left = p.side === 1;
+        if (zone === 'corners') {
+          state(p, 'away', p === courier ? 1.6 : 5.8);
+        } else {
+          face(p, left);
+          state(p, 'idle', random(1.7,3));
+          if (zone === 'homes') {
+            if (paused) rest(p);
+            else {
+              place(p, left ? width*.27 : width*.73, floor);
+              home(p);
+            }
+          } else if (zone === 'intro') {
+            const gap = Math.min(width*.2,size*2.42);
+            place(p, width/2 - p.side*gap, floor);
+          } else {
+            place(p, left ? gutter/2 : width-gutter/2, height*(p === courier ? .44 : .71));
+          }
+        }
+        if (prevZone && !paused && !p.actor.hidden) p.actor.animate([{opacity:0},{opacity:1}], {duration:330});
+      } else if (zone === 'intro' || zone === 'homes') {
+        const dy = floor - prevFloor;
+        if (p.path) { p.path.y += dy; p.path.y0 += dy; }
+        place(p, p.x, p.y + dy);
       }
-      position(pet);
-    }
-    if (group || pet.state === 'walk' || clock < pet.until) return;
-    if (pet.state === 'sleep') return wake(pet);
-    if (pet.at && clock >= pet.nextPlay) return play(pet);
-    if (clock >= pet.nextNap) return walk(pet, 0);
-    if (pet.state === 'play') return setState(pet, 'idle', random(2, 5));
-    const target = pet.at < .53 ? random(.61, .99) : random(.06, .42);
-    walk(pet, target);
-  }
-
-  function cancelVisit() {
-    group = '';
-    nextVisit = clock + random(54, 87);
-    stage.classList.remove('delivering');
-    pair.forEach(pet => {
-      if (pet.state !== 'sleep') setState(pet, 'idle', random(.7, 2.6));
-    });
-  }
-
-  function visit() {
-    if (!group && mode !== 'margins' && clock >= nextVisit &&
-        pair.every(p => p.state !== 'sleep' && p.state !== 'play' &&
-                        !(p.state === 'walk' && p.target === 0))) {
-      group = 'approach';
-      pair.forEach(p => walk(p, 1));
-    }
-    if (group === 'approach' && pair.every(p => p.at === 1)) {
-      group = 'handoff';
-      courier.actor.classList.remove('outbound');
-      friend.actor.classList.remove('outbound');
-      setState(courier, 'deliver');
-      setState(friend, 'receive');
-      stage.classList.add('delivering');
-      goodbye = clock + 3.3;
-    }
-    if (group === 'handoff' && clock >= goodbye) {
-      cancelVisit();
-      walk(courier, random(.2, .52));
-      walk(friend, random(.35, .65));
+      animatePose(p);
     }
   }
 
   function step(now) {
     frameId = 0;
     if (layoutDirty) measure();
-    if (document.hidden || !visible || paused) {
+    if (document.hidden || paused) {
       lastFrame = 0;
       return;
     }
     if (!lastFrame || now - lastFrame >= 30) {
-      const dt = lastFrame ? Math.min(.24, (now - lastFrame) / 1000) : 0;
+      clock += lastFrame ? Math.min(.25, (now - lastFrame) / 1000) : 0;
       lastFrame = now;
-      clock += dt;
       visit();
-      for (const pet of pair) advance(pet, dt);
+      for (const p of pair) {
+        advance(p);
+        animatePose(p);
+      }
     }
-    // The SVG handles breathing and blinking. Only walk at animation speed.
-    if (pair.some(pet => pet.state === 'walk')) schedule();
-    else idleTimer = setTimeout(schedule, 180);
+    if (pair.some(p => p.path)) schedule();
+    else idleTimer = setTimeout(schedule, meeting ? 75 : 135);
   }
 
   function schedule() {
@@ -420,51 +556,65 @@
     lastFrame = 0;
     stage.classList.toggle('quiet', paused);
     label(pause, paused ? 'Resume pet animations' : 'Pause pet animations');
-    for (const pet of pair) {
-      pet.actor.disabled = pet.bed.disabled = paused;
-      if (paused) pet.actor.querySelector('.pet-reaction').getAnimations().forEach(a => a.pause());
-      else pet.actor.querySelector('.pet-reaction').getAnimations().forEach(a => a.play());
+    seek.disabled = paused;
+    for (const p of pair) {
+      p.actor.disabled = p.bed.disabled = paused;
+      p.actor.querySelector('.pet-reaction').getAnimations().forEach(a => paused ? a.pause() : a.play());
     }
     refresh();
   }
 
-  pair.forEach(pet => {
-    pet.actor.addEventListener('click', () => {
-      if (group) cancelVisit();
-      if (pet.state === 'sleep') wake(pet);
-      play(pet, true);
-      position(pet);
-    });
-    pet.bed.addEventListener('click', () => {
+  pair.forEach(p => {
+    p.actor.addEventListener('click', () => {
+      if (p.state === 'peek' || p.state === 'found') return found(p);
+      cancelVisit();
+      if (p.state === 'sleep') wake(p, true);
+      else play(p, true);
       schedule();
-      if (group) cancelVisit();
-      if (pet.state === 'sleep') return wake(pet);
-      if (!pet.at) return setState(pet, 'sleep', random(16, 26));
-      walk(pet, 0);
-      pet.speed = Math.max(pet.speed, pet.at * pet.length / 5);
     });
+    p.bed.addEventListener('click', () => {
+      cancelVisit();
+      if (p.state === 'sleep') wake(p, true);
+      else home(p);
+      schedule();
+    });
+  });
+  seek.addEventListener('click', () => {
+    hideAndSeek();
+    schedule();
   });
   pause.addEventListener('click', () => {
     paused = !paused;
     try { localStorage.setItem(remember, paused ? 'yes' : 'no'); } catch {}
     updateMotion();
   });
-  motion.addEventListener('change', event => {
-    if (event.matches) { paused = true; updateMotion(); }
+  motion.addEventListener('change', e => {
+    if (e.matches) { paused = true; updateMotion(); }
   });
 
+  const ruler = document.createElement('span');
+  ruler.className = 'pet-ruler';
+  stage.append(ruler);
+  pair.forEach(startDay);
+  courier.nextPeek = 9;
+  friend.nextPeek = 16;
   measure();
-  pair.forEach(pet => {
-    wake(pet);
-    const offset = pet === courier ? .28 : .21;
-    pet.at = mode === 'margins' ? offset :
-      Math.max(.16, 1 - Math.min(center * offset, size * 2.1) / pet.length);
-    position(pet);
-  });
-  nextVisit = 1.6;
   updateMotion();
   window.addEventListener('resize', refresh, { passive: true });
-  window.addEventListener('scroll', refresh, { passive: true });
+  window.addEventListener('scroll', () => {
+    if (gutter < size * .71) {
+      scene.classList.add('scrolling');
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        scrollTimer = 0;
+        scene.classList.remove('scrolling');
+        refresh();
+      }, 130);
+    }
+    refresh();
+  }, { passive: true });
   document.addEventListener('visibilitychange', () => { lastFrame = 0; refresh(); });
-  new ResizeObserver(refresh).observe(stage);
+  const observer = new ResizeObserver(refresh);
+  observer.observe(stage);
+  observer.observe(document.documentElement);
 })();
