@@ -1,3 +1,5 @@
+import { makePainter } from './pet-motion.js?v=3';
+
 (() => {
   'use strict';
   const stage = document.getElementById('page-pets');
@@ -7,7 +9,7 @@
   // Each cel records a rectangle in the original sheet plus the horizontal
   // anchor of its pelvis. Trimmed frames can then share one ground line.
   const dragonite = {
-    sheet: 'assets/dragonite-poses.webp', width: 1448, height: 1086, unit: 270,
+    courier: true, sheet: 'assets/dragonite-poses.webp', width: 1448, height: 1086, unit: 270,
     portrait: '54 0 271 342',
     frames: [
       [54,0,271,342,179], [435,0,249,339,532], [781,0,266,340,891], [1162,0,245,343,1250],
@@ -30,25 +32,18 @@
       width="${art.width}" height="${art.height}"/></svg>`;
   }
 
-  function showFrame(p, index) {
-    if (p.frame === index) return;
-    p.frame = index;
-    p.actor.dataset.frame = index;
-    const [x, y, w, h, pivot] = p.art.frames[index];
-    const offset = (pivot - x) / p.art.unit;
-    p.sprite.setAttribute('viewBox', [x,y,w,h].join(' '));
-    p.sprite.style.width = `calc(var(--pet) * ${w / p.art.unit})`;
-    p.sprite.style.left = `calc(50% - var(--pet) * ${offset})`;
+  function smooth(t) {
+    t = limit(t, 0, 1);
+    return t * t * (3 - 2*t);
   }
 
-  // Redraw only when the pose changes. Feet are phased by distance covered,
-  // wings by time. At rest the pets linger in each pose for several seconds.
   function animatePose(p) {
+    p.blending = false;
     if (p.actor.hidden) return;
     const t = clock - p.since;
+    const left = p.until - clock;
     const dragon = p === courier;
     if (p.state === 'peek' || p.state === 'found') {
-      // The two reclining cels are aligned, including the nose and forepaws.
       const blink = !dragon && p.state === 'peek' && ((t > 1.6 && t < 2) || (t > 4.5 && t < 4.85));
       if (p.blink !== blink) {
         p.blink = blink;
@@ -56,41 +51,83 @@
       }
       return;
     }
-    let frame = 4;
+    const pose = { mode: 'still', time: clock, right: p.right, frame: 4, lean: 0,
+      dip: 0, lift: 0, phase: p.phase, beat: 0, gait: 0, air: 0 };
     switch (p.state) {
-      case 'walk':
-        if (p.path.flight) frame = [5,6,7,6][Math.floor(t * 6.4) % 4];
-        else {
-          const stride = dragon ? .69 : .48;
-          const steps = Math.hypot(p.x - p.path.x0, p.y - p.path.y0) / (size * stride);
-          frame = Math.floor(Math.min(steps * 4, t * 9)) % 4;
+      case 'walk': {
+        const path = p.path;
+        const moving = smooth(t/.21) * smooth(left/.24);
+        pose.mode = 'stride';
+        if (path.flight) {
+          const takeoff = smooth((t-.15)/.4);
+          const landing = smooth((left-.12)/.45);
+          pose.air = takeoff * landing;
+          pose.beat = (t-.15)*10.5 + .6;
+          pose.dip = smooth(t/.16)*(1-takeoff) + smooth(left/.14)*(1-landing);
+          pose.lift = pose.air * ((zone === 'margins' ? .32 : .095) +
+            .034*Math.sin(pose.beat-1.9) + .05*Math.sin(Math.PI*path.u));
         }
+        pose.gait = moving * (1-pose.air);
+        break;
+      }
+      case 'fish':
+        pose.mode = 'fishing';
+        pose.fishing = t;
+        pose.remaining = left;
+        pose.frame = 5;
         break;
       case 'sit':
-        frame = dragon ? (t < 2.8 ? 9 : 10) : (t < 1.6 ? 5 : t < 3.5 ? 8 : 9);
+        if (t < .24 || left < .22) {
+          pose.mode = 'stride';
+          pose.dip = smooth(t/.24)*smooth(left/.22);
+        } else {
+          pose.frame = dragon ? (t < 2.8 || left < .7 ? 9 : 10) :
+            (t < 1.6 || left < .58 ? 5 : t < 3.4 || left < 1 ? 8 : 9);
+          pose.lean = -.04*Math.sin(t*2.1);
+        }
         break;
       case 'sleep':
-        if (dragon) frame = t < .6 ? 9 : t < 1.75 ? 10 : 11;
-        else frame = t < .4 ? 8 : t < 1.25 ? 9 : t % 5.6 > 4.8 ? 11 : 10;
+        if (paused) pose.frame = dragon ? 11 : 10;
+        else if (t < .24) {
+          pose.mode = 'stride';
+          pose.dip = smooth(t/.24);
+        } else if (dragon) {
+          pose.frame = t < .84 ? 9 : t < 1.97 ? 10 : 11;
+          if (pose.frame === 10) pose.lean = -.17*smooth((t-1.6)/.41);
+        } else {
+          pose.frame = t < .72 ? 8 : t < 1.55 ? 9 : t % 5.6 > 4.8 ? 11 : 10;
+        }
         break;
       case 'wake':
-        frame = dragon ? (t < .4 ? 10 : t < 1.3 ? 9 : 4) : (t < .7 ? 9 : t < 1.2 ? 8 : 5);
+        pose.frame = dragon ? (t < .45 ? 10 : t < 1.3 ? 9 : 4) :
+          (t < .55 ? 9 : t < 1 ? 8 : t < 1.64 ? 5 : 4);
+        pose.lean = .043*Math.sin(t*Math.PI);
         break;
       case 'deliver':
-        frame = t >= .35 && t < 1.2 ? 8 : 4;
+        pose.frame = t >= .32 && t < 1.15 ? 8 : 4;
+        pose.lean = -.04*Math.sin(Math.PI*limit((t-.18)/1.25,0,1));
         break;
       case 'receive':
-        frame = t < .9 ? 8 : t < 2.25 ? 5 : t < 2.65 ? 7 : 5;
+        pose.frame = t < .9 ? 8 : t < 2.25 ? 5 : t < 2.65 ? 7 : 5;
         break;
       case 'play':
-        if (dragon) frame = t < .35 ? 4 : t < 1.52 ? 8 : 4;
-        else frame = t < .5 ? 5 : t < 1.6 ? 6 : t < 2.3 ? 7 : 5;
+        if (dragon) {
+          pose.frame = t < .35 ? 4 : t < 1.52 ? 8 : 4;
+          pose.lean = -.05*Math.sin(t*2.7);
+        } else {
+          pose.frame = t < .5 ? 5 : t < 1.6 ? 6 : t < 2.3 ? 7 : 5;
+          pose.lean = .055*Math.sin(t*2.1);
+        }
         break;
       case 'idle':
-        if (!dragon && p.loaf) frame = 8;
+        if (!dragon && p.loaf) pose.frame = 8;
         break;
     }
-    showFrame(p, frame);
+    if (p.frame !== pose.frame) {
+      p.frame = pose.frame;
+      p.actor.dataset.frame = pose.frame;
+    }
+    p.blending = p.paint(pose, paused);
   }
 
   const letter = `<svg viewBox="0 0 42 34" aria-hidden="true" stroke="#86533c" stroke-width="2.3" stroke-linejoin="round">
@@ -145,7 +182,7 @@
     actor.innerHTML = `
       <span class="pet-shadow"></span>
       <span class="pet-face">
-        <span class="pet-lift">${sprite(art, art.frames[4].slice(0,4).join(" "))}</span>
+        <span class="pet-lift"><canvas aria-hidden="true"></canvas></span>
         <span class="pet-look">${sprite(art, art.portrait)}</span>
       </span>
       <span class="pet-snore" aria-hidden="true"><i>z</i><i>z</i></span>
@@ -154,7 +191,8 @@
       </span>
       <span class="pet-bubbles" aria-hidden="true"><i></i><i></i><i></i></span>`;
     scene.append(actor);
-    return { name, art, bed, actor, side, origin: side, sprite: actor.querySelector('.pet-lift svg'),
+    return { name, art, bed, actor, side, origin: side, paint: makePainter(actor.querySelector('canvas'), art),
+      phase: .23, right: false, blending: false,
       portrait: actor.querySelector('.pet-look svg'), blink: false,
       state: '', x: 0, y: 0, since: 0, until: 0, nextSit: 0,
       nextPlay: 0, nextNap: 0, nextPeek: 0, path: null, corner: null };
@@ -167,34 +205,14 @@
   delivery.innerHTML = `<span class="pet-letter">${letter}</span>`;
   scene.append(delivery);
 
-  const controls = document.createElement('div');
-  controls.className = 'pet-controls';
-  controls.innerHTML = `
-    <button type="button" class="pet-seek" aria-label="Play hide-and-seek" title="Play hide-and-seek">
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-        <ellipse cx="4" cy="10" rx="2.1" ry="3" transform="rotate(-24 4 10)"/>
-        <ellipse cx="20" cy="10" rx="2.1" ry="3" transform="rotate(24 20 10)"/>
-        <ellipse cx="9" cy="5.5" rx="2.3" ry="3.3"/><ellipse cx="15" cy="5.5" rx="2.3" ry="3.3"/>
-        <path d="M5 18C5 15 9 10 12 10S19 15 19 18C19 23 14 20 12 20S5 23 5 18"/>
-      </svg>
-    </button>
-    <button type="button" class="pet-pause">
-      <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor">
-        <path class="pause-bars" d="M5 4h3.5v12H5zm6.5 0H15v12h-3.5z"/>
-        <path class="play-arrow" d="M5 3L16 10L5 17Z"/>
-      </svg>
-    </button>`;
-  const seek = controls.querySelector('.pet-seek');
-  const pause = controls.querySelector('.pet-pause');
-  stage.append(controls, scene);
+  stage.append(scene);
   stage.hidden = homes.hidden = false;
 
   const random = (min, max) => min + Math.random() * (max - min);
   const limit = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const remember = 'homepage-pets-paused';
   let paused = motion.matches;
-  try { paused ||= localStorage.getItem(remember) === 'yes'; } catch {}
+  let nextFish = 10;
   let clock = 0, lastFrame = 0, frameId = 0, idleTimer = 0, layoutDirty = true;
   let width, height, size, gutter, floor = 0, zone, scrollTimer = 0;
   let meeting = '', nextVisit = 1.3, goodbye = 0;
@@ -213,11 +231,15 @@
     p.actor.classList.remove('airborne');
     p.actor.hidden = action === 'away' || (action === 'sleep' && !p.home.visible);
     const verb = action === 'sleep' ? 'Wake ' : action === 'peek' ? 'Find ' : 'Play with ';
-    label(p.actor, verb + p.name);
+    if (action === 'fish') label(p.actor, 'Slowpoke is fishing with its tail');
+    else if (p === friend && !['sleep','peek','found'].includes(action) && (zone === 'intro' || zone === 'homes')) {
+      label(p.actor, 'Go fishing with Slowpoke');
+    } else label(p.actor, verb + p.name);
     label(p.bed, action === 'sleep' ? 'Wake ' + p.name + ' in its nest' : 'Call ' + p.name + ' home for a nap');
   }
 
   function face(p, right) {
+    p.right = right;
     p.actor.classList.toggle('faces-right', right);
   }
 
@@ -252,6 +274,19 @@
     if (tapped) love(p);
   }
 
+  // Keep the feet planted. The pond appears behind the seated animal.
+  function goFishing() {
+    if (zone !== 'intro' && zone !== 'homes') return false;
+    const room = size * 1.17;
+    const tailLeft = friend.x > width-room || (friend.side === 1 && friend.x >= room);
+    face(friend, tailLeft);
+    nextFish = clock + random(42, 65);
+    friend.nextPeek = Math.max(friend.nextPeek, clock + 10);
+    friend.nextSit = Math.max(friend.nextSit, clock + 16);
+    state(friend, 'fish', random(8.4,10));
+    return true;
+  }
+
   function love(p) {
     const heart = p.actor.querySelector('.pet-reaction');
     heart.getAnimations().forEach(a => a.cancel());
@@ -270,7 +305,7 @@
     let h = full, y = top ? 9 : height - 9 - h;
     if (gutter < full * .64) {
       const blocks = [];
-      const content = 'a, p, h1, h2, h3, .section-note, .news-scroll, .pet-controls, .pet-bed, .institution-logo, .paper-meta';
+      const content = 'a, p, h1, h2, h3, .section-note, .news-scroll, .pet-bed, .institution-logo, .paper-meta';
       for (const el of document.querySelectorAll(content)) {
         const r = el.getBoundingClientRect();
         if (!r.height || r.bottom < 0 || r.top > height) continue;
@@ -321,18 +356,20 @@
   // Use time-based paths so position and foot speed don't depend on refresh rate.
   function travel(p, x, y, arrival = 'idle', maxSeconds = 8) {
     const distance = Math.hypot(x - p.x, y - p.y);
-    const speed = (p === courier ? 62 : 40) * size/90;
-    const seconds = limit(distance / (speed * random(.9, 1.12)), .45, maxSeconds);
-    state(p, 'walk', seconds);
     const flight = p === courier && (distance > size * 2.6 || Math.abs(p.y-y) > 35);
+    const speed = (flight ? 126 : p === courier ? 62 : 40) * size/90;
+    const seconds = limit(distance / (speed * random(.94, 1.07)), flight ? 1.35 : .55, maxSeconds);
+    state(p, 'walk', seconds);
     p.actor.classList.toggle('airborne', flight);
     if (Math.abs(x - p.x) > 4) face(p, x > p.x);
-    p.path = { x0: p.x, y0: p.y, x, y, seconds, arrival, flight };
+    const stride = p === courier ? .47 : .275;
+    const cycles = Math.min(distance / (size * stride), seconds * 2.25);
+    p.path = { x0: p.x, y0: p.y, x, y, seconds, arrival, flight, cycles, u: 0, phase: p.phase };
   }
 
   function offscreen(p, arrival = 'peek') {
     const x = p.side === 1 ? -size : width + size;
-    travel(p, x, p.y, arrival, arrival === 'peek' ? 2.5 : 4.4);
+    travel(p, x, p.y, arrival, p === courier ? 2.9 : 4.9);
   }
 
   function home(p) {
@@ -350,7 +387,7 @@
     }
     const left = p.side === 1;
     if (zone === 'margins') {
-      const x = random(size*.68, Math.max(size*.69, gutter-size*.78));
+      const x = random(size*.68, Math.max(size*.69, gutter-size*.86));
       const y = random(size*1.65, height-46);
       travel(p, left ? x : width-x, y, 'idle', 6.5);
       return;
@@ -359,7 +396,8 @@
     const closest = left ? Math.min : Math.max;
     const together = !['peek','found','away','sleep'].includes(other.state);
     const boundary = together ? closest(other.x, other.path?.x ?? other.x) : (left ? width : 0);
-    const maxTravel = limit((left ? boundary : width-boundary) - size*1.2,
+    const clearance = other.state === 'fish' && other.right === left ? 1.8 : 1.2;
+    const maxTravel = limit((left ? boundary : width-boundary) - size*clearance,
       size*.7, Math.min(width*.79, width-size*1.9));
     const far = returning || (left ? p.x : width - p.x) < width*.29;
     const distance = maxTravel * (far ? random(.74, 1) : random(.2,.54));
@@ -378,9 +416,13 @@
     if (p.path) {
       const path = p.path;
       const t = limit(1 - (p.until-clock)/path.seconds, 0, 1);
-      const u = t - Math.sin(2 * Math.PI * t) * .045;
-      const arc = path.flight ? Math.sin(Math.PI*t) * (zone === 'margins' ? size*.52 : size*.11) : 0;
-      place(p, path.x0 + (path.x-path.x0)*u, path.y0 + (path.y-path.y0)*u - arc);
+      // Constant-speed travel between short acceleration and braking ramps.
+      const ramp = Math.min(.29, (path.flight ? .51 : .27) / path.seconds);
+      const distance = t < ramp ? t*t/(2*ramp) :
+        t > 1-ramp ? 1-ramp-(1-t)**2/(2*ramp) : t-ramp/2;
+      const u = path.u = distance/(1-ramp);
+      p.phase = (path.phase + u*path.cycles) % 1;
+      place(p, path.x0 + (path.x-path.x0)*u, path.y0 + (path.y-path.y0)*u);
       if (t < 1) return;
       if (path.arrival === 'peek') return peek(p);
       if (path.arrival === 'sleep') return rest(p);
@@ -395,10 +437,11 @@
         if (zone === 'homes') return wake(p);
         startDay(p);
         return emerge(p);
-      case 'sit': case 'wake': case 'play': return state(p, 'idle', random(1,2));
+      case 'fish': case 'sit': case 'wake': case 'play': return state(p, 'idle', random(1,2));
     }
     if (clock >= p.nextNap && (zone === 'homes' ||
         pair.every(other => other.state !== 'sleep' && other.path?.arrival !== 'sleep'))) return home(p);
+    if (p === friend && clock >= nextFish && goFishing()) return;
     if (clock >= p.nextPeek) return offscreen(p);
     if (clock >= p.nextPlay) return play(p);
     if (clock >= p.nextSit) {
@@ -434,22 +477,10 @@
     if (meeting === 'handoff' && clock >= goodbye) {
       cancelVisit();
       pair.forEach(p => {
+        if (p === friend && clock + 6 >= nextFish && goFishing()) return;
         if (p.nextPeek < clock + 4) offscreen(p);
         else choose(p);
       });
-    }
-  }
-
-  function hideAndSeek() {
-    cancelVisit();
-    nextVisit = clock + 28;
-    for (const p of pair) {
-      if (p.state === 'sleep') startDay(p);
-      if (zone === 'corners' || p.actor.hidden || p.state === 'peek' || p.state === 'found') {
-        state(p, 'away', random(.55, 1.25));
-      } else offscreen(p);
-      // Run off one edge, then surprise the visitor from the opposite side.
-      p.side *= -1;
     }
   }
 
@@ -468,7 +499,7 @@
     } else if (track.bottom > size*.7 && track.bottom <= height + size*.24) {
       zone = 'intro';
       floor = track.bottom;
-    } else if (gutter >= size*1.38 && height > size*3.4) {
+    } else if (gutter >= size*1.53 && height > size*3.4) {
       zone = 'margins';
     } else {
       zone = 'corners';
@@ -529,17 +560,20 @@
       lastFrame = 0;
       return;
     }
-    if (!lastFrame || now - lastFrame >= 30) {
-      clock += lastFrame ? Math.min(.25, (now - lastFrame) / 1000) : 0;
-      lastFrame = now;
-      visit();
-      for (const p of pair) {
-        advance(p);
-        animatePose(p);
-      }
+    clock += lastFrame ? Math.min(.18, (now - lastFrame) / 1000) : 0;
+    lastFrame = now;
+    visit();
+    for (const p of pair) {
+      advance(p);
+      animatePose(p);
     }
-    if (pair.some(p => p.path)) schedule();
-    else idleTimer = setTimeout(schedule, meeting ? 75 : 135);
+    // Give changing poses a frame on each display refresh. Let the timer
+    // sleep between breaths on stationary poses and when both pets are away.
+    if (pair.some(p => !p.actor.hidden && (p.path || p.blending || p.state === 'fish' ||
+        clock-p.since < .55 || p.state === 'play' || p.state === 'wake' ||
+        (p.state === 'sleep' && clock-p.since < 2.3) ||
+        (p.state === 'sit' && p.until-clock < .65)))) schedule();
+    else idleTimer = setTimeout(schedule, meeting ? 38 : 95);
   }
 
   function schedule() {
@@ -555,8 +589,6 @@
   function updateMotion() {
     lastFrame = 0;
     stage.classList.toggle('quiet', paused);
-    label(pause, paused ? 'Resume pet animations' : 'Pause pet animations');
-    seek.disabled = paused;
     for (const p of pair) {
       p.actor.disabled = p.bed.disabled = paused;
       p.actor.querySelector('.pet-reaction').getAnimations().forEach(a => paused ? a.pause() : a.play());
@@ -569,6 +601,8 @@
       if (p.state === 'peek' || p.state === 'found') return found(p);
       cancelVisit();
       if (p.state === 'sleep') wake(p, true);
+      else if (p.state === 'fish') love(p);
+      else if (p === friend && goFishing()) love(p);
       else play(p, true);
       schedule();
     });
@@ -579,17 +613,9 @@
       schedule();
     });
   });
-  seek.addEventListener('click', () => {
-    hideAndSeek();
-    schedule();
-  });
-  pause.addEventListener('click', () => {
-    paused = !paused;
-    try { localStorage.setItem(remember, paused ? 'yes' : 'no'); } catch {}
-    updateMotion();
-  });
   motion.addEventListener('change', e => {
-    if (e.matches) { paused = true; updateMotion(); }
+    paused = e.matches;
+    updateMotion();
   });
 
   const ruler = document.createElement('span');

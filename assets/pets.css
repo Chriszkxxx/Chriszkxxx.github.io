@@ -38,19 +38,12 @@
 #page-pets .pet-runner { top: 0; left: 0; width: var(--pet); height: calc(var(--pet) * 1.28); will-change: transform; }
 #page-pets .slowpoke { width: calc(var(--pet) * 1.1); height: var(--pet); }
 .pet-runner > span { pointer-events: none; }
-.pet-controls { position: absolute; top: -6px; right: 0; display: flex; gap: 3px; z-index: 5; }
-#page-pets .pet-controls button { position: relative; width: 30px; height: 30px; padding: 6px; opacity: .65; }
-#page-pets .pet-controls button:disabled { opacity: .24; }
-#page-pets .pet-controls button:enabled:is(:hover,:focus-visible) { background: #e3ece4; opacity: 1; }
-#page-pets .play-arrow, #page-pets.quiet .pause-bars { display: none; }
-#page-pets.quiet .play-arrow { display: inline; }
 @media (max-width: 850px) {
   #page-pets { margin-top: -28px; }
 }
 @media (max-width: 640px) {
   #page-pets, #pet-homes { --pet: clamp(55px, 15.6vw, 68px); }
   #page-pets { margin-top: -8px; }
-  .pet-controls { top: -23px; right: -8px; }
   #pet-homes { margin-top: -16px; }
 }
 @media print { #page-pets, #pet-homes { display: none !important; } }
@@ -68,19 +61,19 @@
 .pet-face, .pet-lift { display: block; position: absolute; inset: 0; }
 .faces-right .pet-face { transform: scaleX(-1); }
 #page-pets .pet-face svg { position: absolute; overflow: hidden; max-width: none; }
-.pet-lift svg { bottom: 0; }
-.pet-lift { animation: pet-breathe 4.1s ease-in-out infinite; }
-.slowpoke .pet-lift { animation-duration: 5s; }
-[data-state="walk"] .pet-lift { animation: none; }
-.airborne .pet-lift { animation: pet-glide .625s ease-in-out infinite alternate; }
-.airborne .pet-shadow { opacity: .35; }
+.pet-lift canvas {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  display: block;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.pet-shadow { transition: opacity .36s ease; }
+.airborne .pet-shadow { opacity: .24; }
 #page-pets .dragonite[data-frame="11"] { height: calc(var(--pet) * .84); }
 #page-pets .slowpoke:is([data-frame="10"],[data-frame="11"]) { height: calc(var(--pet) * .56); }
-[data-state="sleep"] .pet-shadow { opacity: .3; }
-[data-state="sleep"] .pet-lift { animation-duration: 5.8s; }
-.pet-runner:enabled:is(:hover,:focus-visible)[data-state="idle"] .pet-lift { translate: 0 -2px; }
-@keyframes pet-breathe { 50% { transform: translateY(-1px); } }
-@keyframes pet-glide { from { transform: translateY(-1%); } to { transform: translateY(-8%); } }
+[data-state="sleep"] .pet-shadow, [data-state="fish"] .pet-shadow { opacity: .25; }
 
 /* A separate camera on the same art reveals the face and one paw. Mirroring
    happens outside the camera, so the pet can peep around either edge. */
@@ -140,6 +133,7 @@
 .pet-bubbles { display: none; left: 9%; top: 29%; width: 26%; }
 .slowpoke.faces-right .pet-bubbles { left: 71%; }
 .slowpoke[data-state="play"] .pet-bubbles { display: block; }
+.slowpoke[data-state="fish"] .pet-reaction { top: 6%; }
 .slowpoke .pet-bubbles i {
   position: absolute;
   inset: 0 auto auto 0;
